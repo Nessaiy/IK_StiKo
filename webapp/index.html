@@ -72,8 +72,13 @@
   #ausloeser { width:78px; height:78px; border-radius:50%; background:#fff; border:6px solid #9AA6BA; flex:0 0 auto; }
   #ausloeser:active { transform: scale(.93); }
   #rechts { flex:1; display:flex; justify-content:flex-end; align-items:center; gap:8px; }
-  #anzahl { font-size:14px; color:#C9D3E3; text-align:right; }
+  #anzahl { font-size:12px; color:#C9D3E3; text-align:right; }
   #licht { background:#24385A; color:#fff; padding:10px 12px; }
+  #mikro { width:64px; height:64px; border-radius:50%; background:#24385A; color:#fff; font-size:12px; font-weight:700;
+    line-height:1.15; padding:0; border:3px solid #5A6A88; flex:0 0 auto; }
+  #mikro .sym { font-size:22px; display:block; }
+  #mikro.an { background:#C62828; border-color:#fff; animation: puls 1.6s infinite; }
+  @keyframes puls { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,.35); } }
   #licht.an { background: var(--gold); color:#000; }
   @media (orientation: landscape) {
     #cam { flex-direction: row; flex-wrap: wrap; }
@@ -110,8 +115,9 @@
   <h2>Gespeicherte Kontrollen</h2>
   <div class="liste" id="liste"></div>
   <div class="hinweis" id="speicher"></div>
-  <div class="hinweis"><b>Ablauf:</b> Modus wählen → Foto → <b>danach</b> sprechen. Was nach einem Foto gesagt wird,
-    gehört zu diesem Foto, bis das nächste gemacht wird. Allgemeines: Kontrollblatt fotografieren, dann sprechen.</div>
+  <div class="hinweis"><b>Ablauf:</b> Modus wählen → Foto → <b>danach</b> sprechen. Ton nur, solange 🎙 rot ist
+    (Start/Stopp unten rechts). Was nach einem Foto gesagt wird, gehört zu diesem Foto, bis das nächste gemacht wird.
+    Allgemeines: Kontrollblatt fotografieren, dann sprechen.</div>
   <div class="hinweis">
     Fotos und Ton bleiben auf diesem iPhone, bis Sie eine Kontrolle über „Teilen“ weitergeben
     (z. B. in den Dropbox-Ordner der Kontrolle). Nach dem Teilen kann die Kontrolle hier gelöscht werden.<br>
@@ -122,7 +128,7 @@
 <!-- ================= Aufnahme ================= -->
 <div id="cam" class="hidden">
   <div id="kopf">
-    <div id="rec"><span class="punkt"></span><span id="zeit">00:00</span></div>
+    <div id="rec"><span class="punkt"></span><span id="zeit">Ton aus</span></div>
     <div class="proj" id="proj-anz"></div>
     <button id="ende-btn">Ende</button>
   </div>
@@ -142,7 +148,9 @@
     <div id="fuss">
       <div id="thumbs"></div>
       <button id="ausloeser" aria-label="Foto"></button>
-      <div id="rechts"><button id="licht" class="hidden">💡</button><div id="anzahl">0 Fotos</div></div>
+      <div id="rechts"><button id="licht" class="hidden">💡</button>
+        <div><button id="mikro" aria-label="Tonaufnahme starten"><span class="sym">🎙</span>Start</button>
+        <div id="anzahl">0 Fotos</div></div></div>
     </div>
   </div>
 </div>
@@ -166,7 +174,7 @@
 
 <script>
 "use strict";
-const VERSION = "IK StiKo Handy 0.0.2";
+const VERSION = "IK StiKo Handy 0.0.3";
 const $ = id => document.getElementById(id);
 const pad = (n, l = 2) => String(n).padStart(l, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -211,7 +219,7 @@ const DB = {
 };
 
 /* ---------------- Zustand ---------------- */
-const S = { k: null, stream: null, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
+const S = { k: null, stream: null, mikro: null, tonWeiter: false, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
 const speichereK = () => DB.put("kontrollen", S.k);
 
 /* ---------------- Übersicht ---------------- */
@@ -262,7 +270,7 @@ $("neu-btn").onclick = async () => {
 
 /* ---------------- Aufnahme ---------------- */
 async function starte(k) {
-  S.k = k; S.modus = ""; S.befund = ""; S.aktiv = true;
+  S.k = k; S.modus = ""; S.befund = ""; S.aktiv = true; stoppeTon();
   $("proj-anz").textContent = [k.projekt, k.kontroll].filter(Boolean).join(" · ") || "Kontrolle";
   zeige("cam");
   zeigeModus();
@@ -274,10 +282,10 @@ async function kameraAn() {
   try {
     S.stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } },
-      audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+      audio: false,
     });
   } catch (e) {
-    alert("Kamera/Mikrofon nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf Kamera und Mikrofon erlauben.\n\n" + e.name);
+    alert("Kamera nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf die Kamera erlauben.\n\n" + e.name);
     return;
   }
   const v = $("video"); v.srcObject = S.stream;
@@ -287,41 +295,67 @@ async function kameraAn() {
   const vt = S.stream.getVideoTracks()[0];
   const cap = vt && vt.getCapabilities ? vt.getCapabilities() : {};
   $("licht").classList.toggle("hidden", !cap.torch);
-  starteTon();
   wachHalten();
 }
 
-function starteTon() {
-  const at = S.stream ? S.stream.getAudioTracks() : [];
-  if (!at.length || typeof MediaRecorder === "undefined") { meldung("Ohne Tonaufnahme"); return; }
+/* Ton nur auf Knopfdruck. Jede Aufnahme (Start bis Stopp) wird eine eigene Datei mit genauer Startzeit.
+   Das Mikrofon wird erst beim Start geöffnet und beim Stopp wieder ganz freigegeben. */
+async function starteTon() {
+  if (S.rec || !S.k) return;
+  if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices) { meldung("Tonaufnahme auf diesem Gerät nicht möglich", 4000); return; }
+  try {
+    S.mikro = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    alert("Mikrofon nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf das Mikrofon erlauben.\n\n" + e.name);
+    return;
+  }
+  // iOS: falls die Kamera durch die Mikrofon-Anfrage angehalten wurde, neu starten
+  const vt = S.stream && S.stream.getVideoTracks()[0];
+  if (!vt || vt.readyState === "ended") await kameraAn();
   const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
   const seg = (S.k.segmente || 0) + 1; S.k.segmente = seg; S.seg = seg;
   const start = new Date();
   S.k.audio.push({ seg, start: iso(start), ende: "", mime });
   speichereK();
   let idx = 0;
-  const rec = new MediaRecorder(new MediaStream(at), mime ? { mimeType: mime } : undefined);
+  const k = S.k, mikro = S.mikro;
+  const rec = new MediaRecorder(mikro, mime ? { mimeType: mime } : undefined);
   rec.ondataavailable = e => {
     if (e.data && e.data.size)
-      DB.put("audio", { id: `${S.k.id}_${pad(seg, 3)}_${pad(idx++, 5)}`, kid: S.k.id, seg, blob: e.data });
+      DB.put("audio", { id: `${k.id}_${pad(seg, 3)}_${pad(idx++, 5)}`, kid: k.id, seg, blob: e.data });
   };
   rec.onstop = () => {
-    const a = S.k.audio.find(x => x.seg === seg); if (a) { a.ende = iso(new Date()); speichereK(); }
+    mikro.getTracks().forEach(t => t.stop());  // Mikrofon wirklich aus (orangener Punkt verschwindet)
+    const a = k.audio.find(x => x.seg === seg); if (a) { a.ende = iso(new Date()); DB.put("kontrollen", k); }
   };
   rec.start(4000);  // alle 4 s speichern -> bei Absturz geht höchstens wenig verloren
   S.rec = rec; S.t0 = Date.now();
-  $("rec").classList.add("an");
+  $("rec").classList.add("an"); $("mikro").classList.add("an");
+  $("mikro").innerHTML = '<span class="sym">■</span>Stopp';
+  $("mikro").setAttribute("aria-label", "Tonaufnahme stoppen");
   clearInterval(S.timer);
-  S.timer = setInterval(() => {
+  const anzeigen = () => {
     const s = Math.floor((Date.now() - S.t0) / 1000);
-    $("zeit").textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-  }, 500);
+    $("zeit").textContent = `Ton ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  };
+  anzeigen(); S.timer = setInterval(anzeigen, 500);
+  meldung("Tonaufnahme läuft");
 }
 
 function stoppeTon() {
+  const lief = !!S.rec;
   if (S.rec && S.rec.state !== "inactive") S.rec.stop();
-  S.rec = null; clearInterval(S.timer); $("rec").classList.remove("an");
+  else if (S.mikro) S.mikro.getTracks().forEach(t => t.stop());
+  S.rec = null; S.mikro = null; clearInterval(S.timer);
+  $("rec").classList.remove("an"); $("mikro").classList.remove("an");
+  $("mikro").innerHTML = '<span class="sym">🎙</span>Start';
+  $("mikro").setAttribute("aria-label", "Tonaufnahme starten");
+  $("zeit").textContent = "Ton aus";
+  return lief;
 }
+$("mikro").onclick = () => (S.rec ? (stoppeTon(), meldung("Tonaufnahme gestoppt")) : starteTon());
+
 function stoppeKamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
   S.stream = null;
@@ -442,8 +476,11 @@ $("ende-btn").onclick = async () => {
 /* App im Hintergrund: iOS beendet Kamera und Mikrofon -> beim Zurückkommen neu starten (neuer Tonabschnitt) */
 document.addEventListener("visibilitychange", async () => {
   if (!S.aktiv) return;
-  if (document.visibilityState === "hidden") { stoppeTon(); stoppeKamera(); }
-  else { await kameraAn(); meldung("Aufnahme läuft weiter"); }
+  if (document.visibilityState === "hidden") { S.tonWeiter = stoppeTon(); stoppeKamera(); }
+  else {
+    await kameraAn();
+    if (S.tonWeiter) { S.tonWeiter = false; await starteTon(); meldung("Tonaufnahme läuft weiter (neue Datei)"); }
+  }
 });
 
 /* ---------------- Abschluss & Export ---------------- */
@@ -458,7 +495,7 @@ async function zeigeEnde() {
     [k.projekt, k.kontroll, k.bv].filter(Boolean).join(" · ") || "Kontrolle",
     `${fs.length} Fotos – Mangel ${zaehl("mangel")}, Prüfen ${zaehl("pruefen")}, Behoben ${zaehl("behoben")}`,
     `Befunde: ${bef.join(", ") || "keine"}`,
-    `Tonaufnahme: ${Math.round(dauer / 60)} min in ${k.audio.length} Teil(en)`,
+    `Tonaufnahme: ${Math.floor(dauer / 60)}:${pad(Math.round(dauer % 60))} min in ${k.audio.length} Aufnahme(n)`,
   ]) { const d = document.createElement("div"); d.textContent = t; $("zusammen").appendChild(d); }
 }
 $("teilen-btn").onclick = () => exportiere(S.k);

@@ -24,7 +24,10 @@ Programm für die Dokumentation der **stichprobenhaften Kontrolle** (§ 68 Abs. 
 
 Web-App für das iPhone im Ordner `webapp` – ohne App Store und ohne Apple-Entwicklerkonto.
 
-**Auf der Baustelle:** App öffnen → Projekt-Nr. / Kontroll-Nr. → „Kontrolle starten“. Die Tonaufnahme läuft sofort mit.
+**Auf der Baustelle:** App öffnen → Projekt-Nr. / Kontroll-Nr. → „Kontrolle starten“.
+Ton wird **nur auf Knopfdruck** aufgenommen: 🎙 unten rechts = Start, nochmal = Stopp (rot = Aufnahme läuft, oben
+läuft die Zeit mit). Das Mikrofon ist nur während der Aufnahme geöffnet. Jede Aufnahme von Start bis Stopp wird eine
+eigene Datei mit genauer Startzeit; IK_StiKo ordnet jede Datei über diese Zeit den Fotos zu.
 Vor dem Foto mit dem Daumen den Modus wählen – er bleibt, bis ein anderer gewählt wird:
 
 | Knopf | Wirkung |
@@ -50,8 +53,8 @@ beginnt (ununterbrochenes Weitersprechen bleibt beim Foto).
   iPhone-Einstellungen „Verlauf und Websitedaten löschen“ gewählt, sind nicht geteilte Kontrollen weg.
 - Notfall ohne App: normale Kamera-App + Sprachmemos-App. IK_StiKo liest beides (Zeit aus EXIF bzw. aus der Aufnahme),
   nur die Farben müssen dann im Büro gesetzt werden.
-- Während der Aufnahme muss die App im Vordergrund bleiben (Bildschirm bleibt an). Ein Anruf oder das Wechseln in
-  eine andere App unterbricht den Ton; beim Zurückkehren beginnt automatisch ein neuer Tonabschnitt.
+- Während einer Tonaufnahme muss die App im Vordergrund bleiben (Bildschirm bleibt an). Ein Anruf oder das Wechseln in
+  eine andere App unterbricht den Ton; lief die Aufnahme, geht sie beim Zurückkehren automatisch als neue Datei weiter.
 „Ende“ → „Teilen“ → ZIP z. B. über „In Dateien sichern“ in den Dropbox-Ordner der Kontrolle (StiKo1).
 
 **Im Büro:** Die ZIP-Datei in IK_StiKo ziehen. Sie wird neben sich entpackt; Farben, Befund-Nummern, Aufnahmezeiten
