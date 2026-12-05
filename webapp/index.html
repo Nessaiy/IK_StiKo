@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IK StiKo">
+<meta name="theme-color" content="#1A2B47">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>IK StiKo</title>
+<style>
+  :root { --navy:#1A2B47; --gold:#C8990A; --red:#D32F2F; --yellow:#F2C200; --green:#2E7D32; --grey:#8A9099; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:#0E1626; color:#fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  .hidden { display:none !important; }
+  button { font: inherit; border:0; border-radius:12px; cursor:pointer; }
+  input { font: inherit; }
+
+  /* ---------- Übersicht ---------- */
+  #start { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px);
+    background:#F4F6F9; color:#1F2A3D; }
+  .logo { background:#fff; border-radius:10px; padding:10px; text-align:center; }
+  .logo img { width: 230px; max-width: 80%; }
+  h2 { color: var(--navy); font-size: 17px; margin: 20px 0 8px; }
+  .karte { background:#fff; border:1px solid #D8DDE5; border-radius:12px; padding:12px; }
+  label { display:block; font-size:13px; color:#55607A; margin: 8px 0 3px; }
+  .feld { width:100%; padding:11px 12px; border:1px solid #C3CAD5; border-radius:10px; font-size:16px; background:#fff; }
+  .zeile2 { display:flex; gap:10px; } .zeile2 > div { flex:1; }
+  .primaer { width:100%; margin-top:14px; padding:15px; background:var(--navy); color:#fff; font-weight:700; font-size:17px; }
+  .liste .eintrag { background:#fff; border:1px solid #D8DDE5; border-radius:12px; padding:12px; margin-bottom:10px; }
+  .eintrag .titel { font-weight:700; color:var(--navy); }
+  .eintrag .info { font-size:13px; color:#6B7585; margin-top:3px; }
+  .eintrag .knoepfe { display:flex; gap:8px; margin-top:10px; }
+  .eintrag .knoepfe button { flex:1; padding:10px 6px; background:#EEF2F7; color:var(--navy); font-weight:600; font-size:14px; }
+  .eintrag .knoepfe .teilen { background: var(--navy); color:#fff; }
+  .eintrag .knoepfe .loeschen { flex:0 0 auto; padding:10px 14px; color: var(--red); }
+  .hinweis { font-size:12px; color:#6B7585; margin-top:14px; line-height:1.4; }
+  .ok { color: var(--green); font-weight:700; }
+
+  /* ---------- Aufnahme ---------- */
+  #cam { position:fixed; inset:0; display:flex; flex-direction:column; background:#000; }
+  #kopf { display:flex; align-items:center; gap:10px; padding: calc(env(safe-area-inset-top) + 6px) 12px 6px;
+    background:#0E1626; font-size:14px; }
+  #rec { display:flex; align-items:center; gap:6px; font-variant-numeric: tabular-nums; }
+  #rec .punkt { width:11px; height:11px; border-radius:50%; background:#555; }
+  #rec.an .punkt { background:#FF3B30; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  #kopf .proj { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#C9D3E3; }
+  #ende-btn { background:#2A4166; color:#fff; padding:8px 14px; font-weight:600; }
+  #bild { position:relative; flex:1; min-height:0; border:5px solid transparent; transition:border-color .15s; }
+  #bild.mangel { border-color: var(--red); } #bild.pruefen { border-color: var(--yellow); } #bild.behoben { border-color: var(--green); }
+  video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+  #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition: opacity .25s; }
+  #aufl { position:absolute; left:8px; bottom:6px; font-size:11px; color:#aaa; text-shadow:0 0 3px #000; }
+  #modus-text { text-align:center; padding:7px 8px 4px; font-weight:700; font-size:15px; background:#0E1626; }
+  #modi { display:flex; gap:7px; padding:6px 10px; background:#0E1626; }
+  #modi button { flex:1; padding:13px 2px; font-weight:700; font-size:15px; background:#24385A; color:#fff; border:3px solid transparent; }
+  #modi button[data-m="mangel"] { background:#5B1E1E; } #modi button[data-m="pruefen"] { background:#5A4A0A; }
+  #modi button[data-m="behoben"] { background:#1E4A22; }
+  #modi button.aktiv { border-color:#fff; }
+  #modi button.aktiv[data-m="mangel"] { background: var(--red); } #modi button.aktiv[data-m="pruefen"] { background: var(--yellow); color:#2B2300; }
+  #modi button.aktiv[data-m="behoben"] { background: var(--green); } #modi button.aktiv[data-m=""] { background:#3C5A8A; }
+  #fuss { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); background:#0E1626; }
+  #thumbs { flex:1; display:flex; gap:5px; overflow-x:auto; min-height:52px; }
+  #thumbs img { width:46px; height:46px; object-fit:cover; border-radius:6px; border:3px solid #3A4A66; flex:0 0 auto; }
+  #thumbs img.mangel { border-color: var(--red); } #thumbs img.pruefen { border-color: var(--yellow); } #thumbs img.behoben { border-color: var(--green); }
+  #ausloeser { width:78px; height:78px; border-radius:50%; background:#fff; border:6px solid #9AA6BA; flex:0 0 auto; }
+  #ausloeser:active { transform: scale(.93); }
+  #rechts { flex:1; display:flex; justify-content:flex-end; align-items:center; gap:8px; }
+  #anzahl { font-size:14px; color:#C9D3E3; text-align:right; }
+  #licht { background:#24385A; color:#fff; padding:10px 12px; }
+  #licht.an { background: var(--gold); color:#000; }
+  @media (orientation: landscape) {
+    #cam { flex-direction: row; flex-wrap: wrap; }
+    #kopf { width:100%; }
+    #bild { flex: 1 1 60%; height: calc(100% - 50px); }
+    #seite { width: 300px; display:flex; flex-direction:column; justify-content:flex-end; background:#0E1626; }
+    #modi { flex-wrap: wrap; } #modi button { flex: 1 1 45%; }
+  }
+
+  /* ---------- Abschluss ---------- */
+  #ende { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 18px) 16px 30px; background:#F4F6F9; color:#1F2A3D; }
+  .zusammen div { padding:5px 0; border-bottom:1px solid #E3E7EE; }
+  .zweit { width:100%; margin-top:10px; padding:13px; background:#EEF2F7; color:var(--navy); font-weight:600; }
+  #meldung { position:fixed; left:50%; top: calc(env(safe-area-inset-top) + 60px); transform:translateX(-50%);
+    background:rgba(20,30,50,.94); color:#fff; padding:10px 16px; border-radius:10px; font-size:15px;
+    opacity:0; transition:opacity .25s; pointer-events:none; z-index:10; max-width: 90%; text-align:center; }
+</style>
+</head>
+<body>
+
+<!-- ================= Übersicht ================= -->
+<div id="start">
+  <div class="logo"><img src="logo.png" alt="Ingenieurbüro Kuhlmann"></div>
+  <h2>Neue Kontrolle</h2>
+  <div class="karte">
+    <div class="zeile2">
+      <div><label for="f-proj">Projekt-Nr.</label><input id="f-proj" class="feld" inputmode="text" autocomplete="off"></div>
+      <div><label for="f-kontr">Kontroll-Nr.</label><input id="f-kontr" class="feld" placeholder="K01" autocomplete="off"></div>
+    </div>
+    <label for="f-bv">Bauvorhaben (optional)</label>
+    <input id="f-bv" class="feld" autocomplete="off">
+    <button class="primaer" id="neu-btn">▶ Kontrolle starten</button>
+  </div>
+  <h2>Gespeicherte Kontrollen</h2>
+  <div class="liste" id="liste"></div>
+  <div class="hinweis" id="speicher"></div>
+  <div class="hinweis"><b>Ablauf:</b> Modus wählen → Foto → <b>danach</b> sprechen. Was nach einem Foto gesagt wird,
+    gehört zu diesem Foto, bis das nächste gemacht wird. Allgemeines: Kontrollblatt fotografieren, dann sprechen.</div>
+  <div class="hinweis">
+    Fotos und Ton bleiben auf diesem iPhone, bis Sie eine Kontrolle über „Teilen“ weitergeben
+    (z. B. in den Dropbox-Ordner der Kontrolle). Nach dem Teilen kann die Kontrolle hier gelöscht werden.<br>
+    <span id="version"></span>
+  </div>
+</div>
+
+<!-- ================= Aufnahme ================= -->
+<div id="cam" class="hidden">
+  <div id="kopf">
+    <div id="rec"><span class="punkt"></span><span id="zeit">00:00</span></div>
+    <div class="proj" id="proj-anz"></div>
+    <button id="ende-btn">Ende</button>
+  </div>
+  <div id="bild">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="blitz"></div>
+    <div id="aufl"></div>
+  </div>
+  <div id="seite">
+    <div id="modus-text">Dokumentation</div>
+    <div id="modi">
+      <button data-m="">Doku</button>
+      <button data-m="mangel">✕ Mangel</button>
+      <button data-m="pruefen">? Prüfen</button>
+      <button data-m="behoben">✓ Behoben</button>
+    </div>
+    <div id="fuss">
+      <div id="thumbs"></div>
+      <button id="ausloeser" aria-label="Foto"></button>
+      <div id="rechts"><button id="licht" class="hidden">💡</button><div id="anzahl">0 Fotos</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Abschluss ================= -->
+<div id="ende" class="hidden">
+  <div class="logo"><img src="logo.png" alt=""></div>
+  <h2>Kontrolle beendet</h2>
+  <div class="karte zusammen" id="zusammen"></div>
+  <button class="primaer" id="teilen-btn">⇪ Teilen (ZIP für das Büro)</button>
+  <button class="zweit" id="mediathek-btn">📷 Fotos zusätzlich in „Fotos“ sichern</button>
+  <button class="zweit" id="weiter-btn">Weitere Fotos aufnehmen</button>
+  <button class="zweit" id="uebersicht-btn">Zur Übersicht</button>
+  <div class="hinweis">Tipp: Im Teilen-Menü „In Dateien sichern“ → Dropbox → Ordner der Kontrolle (z. B. StiKo1).
+    Im Büro die ZIP-Datei einfach in IK_StiKo ziehen.<br><br>
+    Sicherheitskopie: „Fotos zusätzlich in Fotos sichern“ legt die Bilder mit Aufnahmezeit in der Mediathek ab
+    (im Teilen-Menü „Bilder sichern“). Die Kontrolle bleibt außerdem in dieser App gespeichert, bis Sie sie löschen.</div>
+</div>
+
+<div id="meldung"></div>
+
+<script>
+"use strict";
+const VERSION = "IK StiKo Handy 0.0.2";
+const $ = id => document.getElementById(id);
+const pad = (n, l = 2) => String(n).padStart(l, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const stempel = s => s.replace(/[-:]/g, "").replace("T", "_");            // 20261205_101530
+const sicher = s => (s || "").replace(/[^A-Za-z0-9\-_.]+/g, "-").replace(/^-+|-+$/g, "");
+const anzeigeZeit = s => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)} ${s.slice(11, 16)}`;
+const MODUS_TEXT = { "": "Dokumentation", mangel: "Mangel", pruefen: "Prüfen", behoben: "Behoben" };
+
+function meldung(text, ms = 1800) {
+  const m = $("meldung"); m.textContent = text; m.style.opacity = 1;
+  clearTimeout(meldung.t); meldung.t = setTimeout(() => (m.style.opacity = 0), ms);
+}
+function zeige(id) { for (const s of ["start", "cam", "ende"]) $(s).classList.toggle("hidden", s !== id); }
+
+/* ---------------- Speicher (IndexedDB) ---------------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("ikstiko", 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore("kontrollen", { keyPath: "id" });
+        d.createObjectStore("fotos", { keyPath: "id" }).createIndex("kid", "kid");
+        d.createObjectStore("audio", { keyPath: "id" }).createIndex("kid", "kid");
+      };
+      r.onsuccess = () => { DB.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  _req(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const r = fn(DB.db.transaction(store, mode).objectStore(store));
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  put: (s, o) => DB._req(s, "readwrite", st => st.put(o)),
+  del: (s, id) => DB._req(s, "readwrite", st => st.delete(id)),
+  alle: s => DB._req(s, "readonly", st => st.getAll()),
+  vonK: (s, kid) => DB._req(s, "readonly", st => st.index("kid").getAll(kid)),
+  schluesselVonK: (s, kid) => DB._req(s, "readonly", st => st.index("kid").getAllKeys(kid)),
+};
+
+/* ---------------- Zustand ---------------- */
+const S = { k: null, stream: null, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
+const speichereK = () => DB.put("kontrollen", S.k);
+
+/* ---------------- Übersicht ---------------- */
+async function zeigeListe() {
+  const ks = (await DB.alle("kontrollen")).sort((a, b) => b.start.localeCompare(a.start));
+  const liste = $("liste"); liste.innerHTML = "";
+  if (!ks.length) liste.innerHTML = '<div class="hinweis">Noch keine Kontrolle gespeichert.</div>';
+  for (const k of ks) {
+    const n = (await DB.schluesselVonK("fotos", k.id)).length;
+    const befunde = [...new Set(Object.values(k.fotoBefunde || {}))].filter(Boolean).sort();
+    const d = document.createElement("div"); d.className = "eintrag";
+    d.innerHTML = `<div class="titel"></div><div class="info"></div><div class="knoepfe">
+      <button class="fort">Fortsetzen</button><button class="teilen">Teilen</button><button class="loeschen">🗑</button></div>`;
+    d.querySelector(".titel").textContent = [k.projekt || "ohne Projekt-Nr.", k.kontroll, k.bv].filter(Boolean).join(" · ");
+    d.querySelector(".info").innerHTML = `${anzeigeZeit(k.start)} · ${n} Foto(s)` +
+      (befunde.length ? ` · ${befunde.join(", ")}` : "") + (k.exportiert ? ' · <span class="ok">geteilt ✓</span>' : "");
+    d.querySelector(".fort").onclick = () => starte(k);
+    d.querySelector(".teilen").onclick = () => exportiere(k);
+    d.querySelector(".loeschen").onclick = () => loesche(k);
+    liste.appendChild(d);
+  }
+  if (navigator.storage && navigator.storage.estimate) {
+    const e = await navigator.storage.estimate();
+    $("speicher").textContent = `Belegter Speicher: ${(e.usage / 1048576).toFixed(0)} MB`;
+  }
+}
+
+async function loesche(k) {
+  const msg = k.exportiert ? "Kontrolle auf dem iPhone löschen?" :
+    "ACHTUNG: Diese Kontrolle wurde noch NICHT geteilt.\nTrotzdem endgültig löschen?";
+  if (!confirm(msg)) return;
+  for (const s of ["fotos", "audio"]) for (const id of await DB.schluesselVonK(s, k.id)) await DB.del(s, id);
+  await DB.del("kontrollen", k.id);
+  zeigeListe();
+}
+
+$("neu-btn").onclick = async () => {
+  const jetzt = new Date();
+  const k = {
+    id: "k" + jetzt.getTime(), start: iso(jetzt), ende: "", exportiert: false,
+    projekt: $("f-proj").value.trim(), kontroll: $("f-kontr").value.trim(), bv: $("f-bv").value.trim(),
+    zaehler: { M: 0, P: 0, B: 0 }, letzterMangel: "", fotoNr: 0, segmente: 0, audio: [], fotoBefunde: {},
+  };
+  await DB.put("kontrollen", k);
+  $("f-proj").value = $("f-kontr").value = $("f-bv").value = "";
+  starte(k);
+};
+
+/* ---------------- Aufnahme ---------------- */
+async function starte(k) {
+  S.k = k; S.modus = ""; S.befund = ""; S.aktiv = true;
+  $("proj-anz").textContent = [k.projekt, k.kontroll].filter(Boolean).join(" · ") || "Kontrolle";
+  zeige("cam");
+  zeigeModus();
+  await ladeThumbs();
+  await kameraAn();
+}
+
+async function kameraAn() {
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } },
+      audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+    });
+  } catch (e) {
+    alert("Kamera/Mikrofon nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf Kamera und Mikrofon erlauben.\n\n" + e.name);
+    return;
+  }
+  const v = $("video"); v.srcObject = S.stream;
+  try { await v.play(); } catch (e) { /* iOS startet nach Nutzeraktion */ }
+  v.onloadedmetadata = () => ($("aufl").textContent = `${v.videoWidth} × ${v.videoHeight}`);
+  setTimeout(() => ($("aufl").textContent = `${v.videoWidth} × ${v.videoHeight}`), 800);
+  const vt = S.stream.getVideoTracks()[0];
+  const cap = vt && vt.getCapabilities ? vt.getCapabilities() : {};
+  $("licht").classList.toggle("hidden", !cap.torch);
+  starteTon();
+  wachHalten();
+}
+
+function starteTon() {
+  const at = S.stream ? S.stream.getAudioTracks() : [];
+  if (!at.length || typeof MediaRecorder === "undefined") { meldung("Ohne Tonaufnahme"); return; }
+  const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+  const seg = (S.k.segmente || 0) + 1; S.k.segmente = seg; S.seg = seg;
+  const start = new Date();
+  S.k.audio.push({ seg, start: iso(start), ende: "", mime });
+  speichereK();
+  let idx = 0;
+  const rec = new MediaRecorder(new MediaStream(at), mime ? { mimeType: mime } : undefined);
+  rec.ondataavailable = e => {
+    if (e.data && e.data.size)
+      DB.put("audio", { id: `${S.k.id}_${pad(seg, 3)}_${pad(idx++, 5)}`, kid: S.k.id, seg, blob: e.data });
+  };
+  rec.onstop = () => {
+    const a = S.k.audio.find(x => x.seg === seg); if (a) { a.ende = iso(new Date()); speichereK(); }
+  };
+  rec.start(4000);  // alle 4 s speichern -> bei Absturz geht höchstens wenig verloren
+  S.rec = rec; S.t0 = Date.now();
+  $("rec").classList.add("an");
+  clearInterval(S.timer);
+  S.timer = setInterval(() => {
+    const s = Math.floor((Date.now() - S.t0) / 1000);
+    $("zeit").textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  }, 500);
+}
+
+function stoppeTon() {
+  if (S.rec && S.rec.state !== "inactive") S.rec.stop();
+  S.rec = null; clearInterval(S.timer); $("rec").classList.remove("an");
+}
+function stoppeKamera() {
+  if (S.stream) S.stream.getTracks().forEach(t => t.stop());
+  S.stream = null;
+  if (S.wake) { S.wake.release().catch(() => {}); S.wake = null; }
+}
+async function wachHalten() {
+  try { if ("wakeLock" in navigator) S.wake = await navigator.wakeLock.request("screen"); } catch (e) { /* egal */ }
+}
+
+/* Modus: Mangel/Prüfen starten jeweils einen neuen Befund. Behoben gehört zum letzten Mangel. */
+function setzeModus(m) {
+  const z = S.k.zaehler;
+  if (m === "") { S.modus = ""; S.befund = ""; }
+  else if (m === "mangel") { z.M++; S.modus = m; S.befund = "M" + z.M; S.k.letzterMangel = S.befund; }
+  else if (m === "pruefen") { z.P++; S.modus = m; S.befund = "P" + z.P; }
+  else if (m === "behoben") {
+    const nochmal = S.modus === "behoben";
+    if (S.k.letzterMangel && !nochmal) S.befund = S.k.letzterMangel;
+    else { z.B++; S.befund = "B" + z.B; }
+    S.modus = m;
+  }
+  speichereK(); zeigeModus();
+  if (m) meldung(`${MODUS_TEXT[m]} ${S.befund} – nächste Fotos`);
+}
+function zeigeModus() {
+  $("bild").className = S.modus;
+  for (const b of document.querySelectorAll("#modi button")) b.classList.toggle("aktiv", b.dataset.m === S.modus);
+  let t = MODUS_TEXT[S.modus];
+  if (S.modus === "behoben" && S.befund.startsWith("M")) t = `Behoben → ${S.befund} (nachher)`;
+  else if (S.befund) t += " " + S.befund;
+  $("modus-text").textContent = t;
+}
+for (const b of document.querySelectorAll("#modi button")) b.onclick = () => setzeModus(b.dataset.m);
+
+$("ausloeser").onclick = async () => {
+  const jetzt = new Date();  // Zeitpunkt des Auslösens
+  const v = $("video"); const w = v.videoWidth, h = v.videoHeight;
+  if (!w || !S.k) { meldung("Kamera noch nicht bereit"); return; }
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(v, 0, 0, w, h);
+  const blitz = $("blitz"); blitz.style.transition = "none"; blitz.style.opacity = 0.8;
+  requestAnimationFrame(() => { blitz.style.transition = "opacity .3s"; blitz.style.opacity = 0; });
+  const blob = mitExif(await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)), jetzt);
+  const nr = (S.k.fotoNr || 0) + 1; S.k.fotoNr = nr;
+  const id = `${S.k.id}_${pad(nr, 4)}`;
+  await DB.put("fotos", { id, kid: S.k.id, nr, zeit: iso(jetzt), status: S.modus, befund: S.befund, blob });
+  S.k.fotoBefunde[id] = S.befund;
+  await speichereK();
+  fuegeThumb({ id, status: S.modus, blob }, true);
+};
+
+/* Aufnahmezeit als EXIF in das JPEG schreiben, damit auch einzeln gesicherte Fotos
+   (Mediathek, Dateien) in IK_StiKo die richtige Zeit haben */
+function mitExif(blob, d) {
+  const txt = `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}\0`;
+  // TIFF (big endian): IFD0 = DateTime, Software, ExifIFD; ExifIFD = DateTimeOriginal, DateTimeDigitized
+  const sw = "IK StiKo Handy\0";
+  const ifd0 = 8, n0 = 3, ifd0Ende = ifd0 + 2 + n0 * 12 + 4;
+  const exifIfd = ifd0Ende, n1 = 2, exifEnde = exifIfd + 2 + n1 * 12 + 4;
+  const oDT = exifEnde, oSW = oDT + 20, oDTO = oSW + sw.length, oDTD = oDTO + 20, laenge = oDTD + 20;
+  const t = new DataView(new ArrayBuffer(laenge));
+  t.setUint16(0, 0x4D4D); t.setUint16(2, 42); t.setUint32(4, ifd0);
+  const eintrag = (o, tag, typ, anzahl, wert) => { t.setUint16(o, tag); t.setUint16(o + 2, typ); t.setUint32(o + 4, anzahl); t.setUint32(o + 8, wert); };
+  t.setUint16(ifd0, n0);
+  eintrag(ifd0 + 2, 0x0131, 2, sw.length, oSW);
+  eintrag(ifd0 + 14, 0x0132, 2, 20, oDT);
+  eintrag(ifd0 + 26, 0x8769, 4, 1, exifIfd);
+  t.setUint32(ifd0 + 38, 0);
+  t.setUint16(exifIfd, n1);
+  eintrag(exifIfd + 2, 0x9003, 2, 20, oDTO);
+  eintrag(exifIfd + 14, 0x9004, 2, 20, oDTD);
+  t.setUint32(exifIfd + 26, 0);
+  const schreib = (o, str) => { for (let i = 0; i < str.length; i++) t.setUint8(o + i, str.charCodeAt(i)); };
+  schreib(oDT, txt); schreib(oSW, sw); schreib(oDTO, txt); schreib(oDTD, txt);
+  const app1 = new DataView(new ArrayBuffer(4 + 6));
+  app1.setUint16(0, 0xFFE1); app1.setUint16(2, 2 + 6 + laenge);
+  [0x45, 0x78, 0x69, 0x66, 0, 0].forEach((b, i) => app1.setUint8(4 + i, b));  // "Exif\0\0"
+  // nach SOI einfügen (JFIF-Kopf wird von allen Programmen trotzdem gelesen)
+  return new Blob([blob.slice(0, 2), app1.buffer, t.buffer, blob.slice(2)], { type: "image/jpeg" });
+}
+
+$("licht").onclick = async () => {
+  const vt = S.stream && S.stream.getVideoTracks()[0]; if (!vt) return;
+  const an = !$("licht").classList.contains("an");
+  try { await vt.applyConstraints({ advanced: [{ torch: an }] }); $("licht").classList.toggle("an", an); }
+  catch (e) { meldung("Licht nicht verfügbar"); }
+};
+
+async function ladeThumbs() {
+  $("thumbs").innerHTML = "";
+  const fs = (await DB.vonK("fotos", S.k.id)).sort((a, b) => a.nr - b.nr);
+  fs.slice(-12).forEach(f => fuegeThumb(f, false));
+  $("anzahl").textContent = `${fs.length} Fotos`;
+}
+function fuegeThumb(f, neu) {
+  const img = document.createElement("img");
+  img.src = URL.createObjectURL(f.blob); img.className = f.status || "";
+  img.onclick = async () => {
+    if (!confirm("Dieses Foto löschen?")) return;
+    await DB.del("fotos", f.id); delete S.k.fotoBefunde[f.id]; await speichereK();
+    URL.revokeObjectURL(img.src); img.remove(); zaehle();
+  };
+  $("thumbs").prepend(img);
+  while ($("thumbs").children.length > 12) $("thumbs").lastChild.remove();
+  if (neu) zaehle();
+}
+async function zaehle() { $("anzahl").textContent = `${(await DB.schluesselVonK("fotos", S.k.id)).length} Fotos`; }
+
+$("ende-btn").onclick = async () => {
+  if (!confirm("Kontrolle beenden? (Fotos und Ton bleiben gespeichert)")) return;
+  S.aktiv = false; stoppeTon(); stoppeKamera();
+  S.k.ende = iso(new Date());
+  await new Promise(r => setTimeout(r, 400));  // letzte Tondaten abwarten
+  await speichereK();
+  zeigeEnde();
+};
+
+/* App im Hintergrund: iOS beendet Kamera und Mikrofon -> beim Zurückkommen neu starten (neuer Tonabschnitt) */
+document.addEventListener("visibilitychange", async () => {
+  if (!S.aktiv) return;
+  if (document.visibilityState === "hidden") { stoppeTon(); stoppeKamera(); }
+  else { await kameraAn(); meldung("Aufnahme läuft weiter"); }
+});
+
+/* ---------------- Abschluss & Export ---------------- */
+async function zeigeEnde() {
+  const k = S.k; zeige("ende");
+  const fs = await DB.vonK("fotos", k.id);
+  const zaehl = s => fs.filter(f => f.status === s).length;
+  const bef = [...new Set(fs.map(f => f.befund).filter(Boolean))].sort();
+  const dauer = k.audio.reduce((s, a) => s + (a.ende ? (new Date(a.ende) - new Date(a.start)) / 1000 : 0), 0);
+  $("zusammen").innerHTML = "";
+  for (const t of [
+    [k.projekt, k.kontroll, k.bv].filter(Boolean).join(" · ") || "Kontrolle",
+    `${fs.length} Fotos – Mangel ${zaehl("mangel")}, Prüfen ${zaehl("pruefen")}, Behoben ${zaehl("behoben")}`,
+    `Befunde: ${bef.join(", ") || "keine"}`,
+    `Tonaufnahme: ${Math.round(dauer / 60)} min in ${k.audio.length} Teil(en)`,
+  ]) { const d = document.createElement("div"); d.textContent = t; $("zusammen").appendChild(d); }
+}
+$("teilen-btn").onclick = () => exportiere(S.k);
+$("weiter-btn").onclick = () => starte(S.k);
+$("mediathek-btn").onclick = () => inMediathek(S.k);
+
+async function inMediathek(k) {
+  const fotos = (await DB.vonK("fotos", k.id)).sort((a, b) => a.nr - b.nr);
+  if (!fotos.length) { meldung("Keine Fotos vorhanden"); return; }
+  const dateien = fotos.map(f => new File([f.blob], `IMG_${stempel(f.zeit)}_${pad(f.nr, 3)}.jpg`, { type: "image/jpeg" }));
+  window.__letzteMediathek = dateien;  // für Tests
+  if (navigator.canShare && navigator.canShare({ files: dateien })) {
+    try { await navigator.share({ files: dateien }); meldung("Gesichert ✓"); }
+    catch (e) { if (e.name !== "AbortError") meldung("Sichern nicht möglich: " + e.message, 5000); }
+  } else meldung("Dieses Gerät unterstützt das Sichern in Fotos nicht", 5000);
+}
+$("uebersicht-btn").onclick = () => { S.k = null; zeige("start"); zeigeListe(); };
+
+/* ZIP ohne Komprimierung (Fotos/Ton sind bereits komprimiert) */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC_T[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function baueZip(dateien) {
+  const enc = new TextEncoder(), teile = [], zentral = []; let off = 0;
+  const n = new Date();
+  const dosD = ((n.getFullYear() - 1980) << 9) | ((n.getMonth() + 1) << 5) | n.getDate();
+  const dosT = (n.getHours() << 11) | (n.getMinutes() << 5) | (n.getSeconds() >> 1);
+  for (const f of dateien) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+    teile.push(lh.buffer, name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, off, true);
+    zentral.push(ch.buffer, name);
+    off += 30 + name.length + size;
+  }
+  const zgr = zentral.reduce((s, p) => s + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, dateien.length, true); end.setUint16(10, dateien.length, true);
+  end.setUint32(12, zgr, true); end.setUint32(16, off, true);
+  return new Blob([...teile, ...zentral, end.buffer], { type: "application/zip" });
+}
+
+async function baueExport(k) {
+  const fotos = (await DB.vonK("fotos", k.id)).sort((a, b) => a.nr - b.nr);
+  const stuecke = (await DB.vonK("audio", k.id)).sort((a, b) => a.id.localeCompare(b.id));
+  const man = { format: "IK_StiKo-Handy", version: 1, app: VERSION, projekt_nr: k.projekt, kontroll_nr: k.kontroll,
+    bauvorhaben: k.bv, start: k.start, ende: k.ende, fotos: [], audio: [] };
+  const dateien = [];
+  for (const f of fotos) {
+    const name = `IMG_${stempel(f.zeit)}_${pad(f.nr, 3)}.jpg`;
+    dateien.push({ name, data: new Uint8Array(await f.blob.arrayBuffer()) });
+    man.fotos.push({ datei: name, zeit: f.zeit, status: f.status, befund: f.befund });
+  }
+  for (const a of k.audio) {
+    const teile = stuecke.filter(s => s.seg === a.seg).map(s => s.blob);
+    if (!teile.length) continue;
+    const ext = (a.mime || "").includes("webm") ? "webm" : "m4a";
+    const name = `Sprache_${stempel(a.start)}_teil${a.seg}.${ext}`;
+    const blob = new Blob(teile, { type: a.mime || "audio/mp4" });
+    dateien.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
+    man.audio.push({ datei: name, start: a.start, ende: a.ende });
+  }
+  dateien.unshift({ name: "stiko_handy.json", data: new TextEncoder().encode(JSON.stringify(man, null, 1)) });
+  const zname = `StiKo_${sicher(k.projekt) || "Projekt"}_${sicher(k.kontroll) || "K"}_${k.start.slice(0, 10)}.zip`;
+  return new File([baueZip(dateien)], zname, { type: "application/zip" });
+}
+
+async function exportiere(k) {
+  meldung("ZIP wird erstellt …", 4000);
+  const datei = await baueExport(k);
+  window.__letzterExport = datei;  // für Tests
+  if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei], title: datei.name });
+      k.exportiert = true; await DB.put("kontrollen", k); meldung("Geteilt ✓"); zeigeListe();
+      return;
+    } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = datei.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  k.exportiert = true; await DB.put("kontrollen", k); zeigeListe();
+}
+
+/* ---------------- Start ---------------- */
+(async () => {
+  $("version").textContent = VERSION;
+  await DB.open();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  zeigeListe();
+})();
+</script>
+</body>
+</html>

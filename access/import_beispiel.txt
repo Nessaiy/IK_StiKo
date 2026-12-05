@@ -1,0 +1,8 @@
+{
+  "projekt_nr": "2026-148",
+  "Bauvorhaben": "Neubau Lagerhalle mit Büroanbau, Am Hafen 12, 40221 Düsseldorf",
+  "Bauherr": "Müller & Söhne Logistik GmbH",
+  "Ausführende Firma": "Bau Schmitz GmbH",
+  "Kontroll-Nr": "K02",
+  "qTWP": "M. Tary"
+}

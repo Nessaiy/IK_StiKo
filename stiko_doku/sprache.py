@@ -1,0 +1,159 @@
+"""Spracheinbindung: Sprachmemo -> Text (lokal mit faster-whisper) -> Zuordnung zu den Fotos über die Uhrzeit.
+
+Alles läuft auf dem eigenen Rechner. Das Modell liegt in einem Ordner (siehe modell_ordner_finden).
+Ist neben der EXE ein Ordner "cuda" mit den NVIDIA-Bibliotheken vorhanden, wird die Grafikkarte genutzt,
+sonst der Prozessor.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import glob
+import os
+import sys
+
+AUDIO_EXT = {".m4a", ".mp3", ".wav", ".aac", ".mp4", ".webm"}
+FACHBEGRIFFE = ("Stichprobenhafte Kontrolle auf der Baustelle. Sparren, Pfette, Bewehrung, Bügel, Betondeckung, "
+                "Durchmesser, Achse, Position, Nägel, Schrauben, Stütze, Unterzug, Bodenplatte, Mangel, "
+                "Abweichung, nachrechnen, Zentimeter, Millimeter.")
+UNSICHER_AB = 0.6          # Wortwahrscheinlichkeit darunter = unsicher
+MAX_ABSTAND = dt.timedelta(seconds=90)  # Satzbeginn höchstens 90 s nach dem Foto, sonst allgemeine Feststellung
+FORTSETZUNG = dt.timedelta(seconds=5)   # durchgehendes Weitersprechen bleibt beim selben Foto
+VORLAUF = dt.timedelta(seconds=1.0)     # Ungenauigkeit der Zeitmarken: Satz beginnt knapp vor dem Auslösen
+
+_MODELL = {"pfad": None, "obj": None, "geraet": None}
+
+
+def programmordner() -> str:
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def ist_modell(pfad: str) -> bool:
+    return bool(pfad) and os.path.isfile(os.path.join(pfad, "model.bin"))
+
+
+def modell_ordner_finden(einstellung: str = "") -> str | None:
+    """Reihenfolge: Einstellung, Ordner 'modell' neben dem Programm, %LOCALAPPDATA%\\IK_Modelle."""
+    kandidaten = [einstellung] if einstellung else []
+    for basis in (os.path.join(programmordner(), "modell"),
+                  os.path.join(os.environ.get("LOCALAPPDATA", ""), "IK_Modelle")):
+        kandidaten.append(basis)
+        kandidaten += sorted(glob.glob(os.path.join(basis, "*")))
+    for k in kandidaten:
+        if ist_modell(k):
+            return k
+    return None
+
+
+def _cuda_vorbereiten():
+    cuda = os.path.join(programmordner(), "cuda")
+    if os.path.isdir(cuda):
+        os.environ["PATH"] = cuda + os.pathsep + os.environ.get("PATH", "")
+        if hasattr(os, "add_dll_directory"):
+            try:
+                os.add_dll_directory(cuda)
+            except OSError:
+                pass
+
+
+def lade_modell(pfad: str):
+    """Lädt das Modell (einmal je Programmstart). Gibt (modell, 'Grafikkarte'|'Prozessor') zurück."""
+    if _MODELL["obj"] is not None and _MODELL["pfad"] == pfad:
+        return _MODELL["obj"], _MODELL["geraet"]
+    _cuda_vorbereiten()
+    from faster_whisper import WhisperModel
+    try:
+        m = WhisperModel(pfad, device="cuda", compute_type="float16")
+        geraet = "Grafikkarte"
+    except Exception:
+        m = WhisperModel(pfad, device="cpu", compute_type="int8")
+        geraet = "Prozessor"
+    _MODELL.update(pfad=pfad, obj=m, geraet=geraet)
+    return m, geraet
+
+
+def aufnahme_info(pfad: str) -> tuple[dt.datetime, float, str]:
+    """Startzeit (Ortszeit) und Dauer einer Aufnahme. Startzeit aus den Metadaten, sonst Dateidatum."""
+    dauer = 0.0
+    try:
+        import av
+        with av.open(pfad) as c:
+            roh = c.metadata.get("creation_time")
+            dauer = (c.duration or 0) / 1_000_000
+        if roh:
+            t = dt.datetime.fromisoformat(roh.replace("Z", "+00:00"))
+            return t.astimezone().replace(tzinfo=None, microsecond=0), dauer, "Aufnahme"
+    except Exception:
+        pass
+    return dt.datetime.fromtimestamp(os.path.getmtime(pfad)).replace(microsecond=0), dauer, "Dateidatum"
+
+
+def transkribiere(modellpfad: str, audio: str, fortschritt=None) -> tuple[list[dict], str]:
+    """-> ([{'von','bis','text','unsicher':[…]}, …], geraet)"""
+    modell, geraet = lade_modell(modellpfad)
+    import importlib.util
+    vad = importlib.util.find_spec("onnxruntime") is not None  # Pausenerkennung nur, wenn vorhanden
+    segs, info = modell.transcribe(audio, language="de", word_timestamps=True, vad_filter=vad,
+                                   initial_prompt=FACHBEGRIFFE, beam_size=5)
+    dauer = getattr(info, "duration", 0) or 0
+    out = []
+    for s in segs:
+        unsicher = [w.word.strip(" ,.") for w in (s.words or []) if w.probability < UNSICHER_AB]
+        out.append({"von": round(s.start, 2), "bis": round(s.end, 2), "text": s.text.strip(),
+                    "unsicher": [u for u in unsicher if u]})
+        if fortschritt and dauer:
+            fortschritt(min(1.0, s.end / dauer))
+    return out, geraet
+
+
+def _haupt(projekt, p):
+    """Ziel-Foto für Text: bei Befunden das erste Foto des Befunds (bei 'behoben' das erste Nachher-Foto)."""
+    if not p.befund:
+        return p
+    gleiche = [x for x in projekt.photos + projekt.panos if x.befund == p.befund]
+    if p.status == "behoben" and any(x.status != "behoben" for x in gleiche):
+        gleiche = [x for x in gleiche if x.status == "behoben"]
+    else:
+        gleiche = [x for x in gleiche if x.status != "behoben"] or gleiche
+    return gleiche[0] if gleiche else p
+
+
+def ordne_zu(projekt, datei: str, start: dt.datetime, segmente: list[dict]) -> dict:
+    """Regel „erst Foto, dann sprechen“: Was nach einem Foto gesagt wird, gehört zu diesem Foto
+    (bzw. dessen Befund), bis das nächste Foto gemacht wird.
+    Gesagtes nach dem Foto vom Stiko-Zettel, vor dem ersten Foto oder lange nach dem letzten Foto
+    wird zu allgemeinen Feststellungen."""
+    erlaubt = ("exif", "name", "handy")
+    fotos = [p for p in projekt.photos + projekt.panos if p.taken_dt and p.zeitquelle in erlaubt]
+    z = projekt.zettel
+    if z is not None and z.taken_dt and z.zeitquelle in erlaubt:
+        fotos.append(z)
+    fotos.sort(key=lambda p: p.taken_dt)
+    zu_foto, allgemein = 0, []
+    vorher_ziel, vorher_ende = None, None
+    for seg in segmente:
+        if not seg["text"]:
+            continue
+        beginn = start + dt.timedelta(seconds=seg["von"])
+        davor = [p for p in fotos if p.taken_dt <= beginn + VORLAUF]
+        ziel = davor[-1] if davor else None
+        if ziel is not None:
+            nah = beginn - ziel.taken_dt <= MAX_ABSTAND
+            weiter = vorher_ziel is ziel and vorher_ende is not None and beginn - vorher_ende <= FORTSETZUNG
+            if not (nah or weiter):
+                ziel = None
+        vorher_ziel, vorher_ende = ziel, start + dt.timedelta(seconds=seg["bis"])
+        if ziel is None or ziel is z:
+            allgemein.append(seg["text"])
+            continue
+        ziel = _haupt(projekt, ziel)
+        ziel.text = (ziel.text.rstrip() + " " + seg["text"]).strip()
+        ziel.audio.append([datei, seg["von"], seg["bis"]])
+        ziel.unsicher += [u for u in seg["unsicher"] if u not in ziel.unsicher]
+        zu_foto += 1
+    if allgemein:
+        alt = projekt.form.get("feststellungen", "").rstrip()
+        projekt.form["feststellungen"] = (alt + "\n" if alt else "") + " ".join(allgemein)
+    projekt.sprache.append({"datei": datei, "start": start.isoformat(), "segmente": segmente})
+    return {"zu_foto": zu_foto, "allgemein": len(allgemein)}
