@@ -220,6 +220,20 @@ class Projekt:
             return f"360°-Aufnahme {self.panos.index(p) + 1}"
         return p.name
 
+    def teilnummer(self, p: "Photo") -> str:
+        """Bildnummer innerhalb des Befunds, z. B. „M1.2“ (Reihenfolge wie in der Fotoliste)."""
+        if not p.befund:
+            return ""
+        gleiche = [x for x in self.photos + self.panos if x.befund == p.befund]
+        return f"{p.befund}.{gleiche.index(p) + 1}" if p in gleiche else p.befund
+
+    def _texte(self, ps) -> str:
+        """Texte mehrerer Fotos eines Befunds; bei mehreren mit Bildnummer davor (M1.1: … M1.2: …)."""
+        t = [(self.teilnummer(p), p.text.strip()) for p in ps if p.text.strip()]
+        if len(t) <= 1:
+            return t[0][1] if t else ""
+        return "\n".join(f"{nr}: {x}" for nr, x in t)
+
     def befunde(self, nur_offen: bool = False) -> list[dict]:
         """Markierte Fotos zu Befunden zusammengefasst (gleiche Befund-Nummer = ein Befund).
 
@@ -241,8 +255,8 @@ class Projekt:
             nachher = [p for p in ps if p.status == "behoben"] if status != "behoben" else []
             behoben = status == "behoben" or bool(nachher)
             haupt = vorher[0]
-            text = haupt.text.strip() or next((p.text.strip() for p in vorher if p.text.strip()), "")
-            nach_text = next((p.text.strip() for p in nachher if p.text.strip()), "")
+            text = self._texte(vorher)
+            nach_text = self._texte(nachher)
             out.append({
                 "nr": "" if key.startswith("_") else key, "status": status, "behoben": behoben,
                 "vorher": vorher, "nachher": nachher, "haupt": haupt, "text": text, "nach_text": nach_text,

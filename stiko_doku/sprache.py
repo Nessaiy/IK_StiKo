@@ -131,18 +131,6 @@ def transkribiere(modellpfad: str, audio: str, fortschritt=None) -> tuple[list[d
     return out, geraet
 
 
-def _haupt(projekt, p):
-    """Ziel-Foto für Text: bei Befunden das erste Foto des Befunds (bei 'behoben' das erste Nachher-Foto)."""
-    if not p.befund:
-        return p
-    gleiche = [x for x in projekt.photos + projekt.panos if x.befund == p.befund]
-    if p.status == "behoben" and any(x.status != "behoben" for x in gleiche):
-        gleiche = [x for x in gleiche if x.status == "behoben"]
-    else:
-        gleiche = [x for x in gleiche if x.status != "behoben"] or gleiche
-    return gleiche[0] if gleiche else p
-
-
 def ordne_zu(projekt, datei: str, start: dt.datetime, segmente: list[dict]) -> dict:
     """Regel „erst Foto, dann sprechen“: Was nach einem Foto gesagt wird, gehört zu diesem Foto
     (bzw. dessen Befund), bis das nächste Foto gemacht wird.
@@ -171,7 +159,7 @@ def ordne_zu(projekt, datei: str, start: dt.datetime, segmente: list[dict]) -> d
         if ziel is None or ziel is z:
             allgemein.append(seg["text"])
             continue
-        ziel = _haupt(projekt, ziel)
+        # Text gehört zum jeweiligen Foto (M1.1, M1.2 …); im Bericht werden die Texte je Befund zusammengefasst
         ziel.text = (ziel.text.rstrip() + " " + seg["text"]).strip()
         ziel.audio.append([datei, seg["von"], seg["bis"]])
         ziel.unsicher += [u for u in seg["unsicher"] if u not in ziel.unsicher]

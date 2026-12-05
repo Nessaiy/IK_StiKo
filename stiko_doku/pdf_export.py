@@ -817,7 +817,7 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
         tick(f"Foto {i} von {n}")
         im = Img(load_image(ph.path, ph.rotation, PHOTO_PX[per_page]))
         imgs.append(im)
-        fotos.append((ph, f"Bild {i}" + (f" · {ph.befund}" if ph.befund else ""), im))
+        fotos.append((ph, f"Bild {i}" + (f" · {projekt.teilnummer(ph)}" if ph.befund else ""), im))
 
     panos = []
     for i, ph in enumerate(projekt.panos, 1):

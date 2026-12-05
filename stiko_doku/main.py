@@ -333,9 +333,14 @@ class PhotoRow(QFrame):
             self.befund_edit.setPlaceholderText("Nr.")
             self.befund_edit.setToolTip("Befund-Nummer (M = Mangel, P = Prüfen, B = behoben).\n"
                                         "Fotos mit gleicher Nummer gehören zu einem Befund.\n"
-                                        "Grünes Foto mit der Nummer eines Mangels (z. B. M1) = dieser Mangel ist behoben.")
+                                        "Grünes Foto mit der Nummer eines Mangels oder einer Abweichung (z. B. M1, P2) = behoben.")
             self.befund_edit.editingFinished.connect(self._befund)
             top.addWidget(self.befund_edit)
+            self.teil_lbl = QLabel()
+            self.teil_lbl.setObjectName("hint")
+            self.teil_lbl.setToolTip("Bildnummer innerhalb des Befunds (M1.1, M1.2 … = mehrere Fotos derselben Stelle)")
+            top.addWidget(self.teil_lbl)
+            self._teil_zeigen()
         zeit = QLabel(photo.label_zeit() or "ohne Aufnahmezeit")
         zeit.setObjectName("hint")
         zeit.setToolTip({"exif": "Aufnahmezeit aus den Kameradaten (EXIF)",
@@ -430,7 +435,7 @@ class PhotoRow(QFrame):
         if not self.compact:
             if key in PREFIX:
                 nr = self.photo.befund
-                passt = nr[:1] == PREFIX[key] or (key == "behoben" and nr[:1] == "M")
+                passt = nr[:1] == PREFIX[key] or (key == "behoben" and nr[:1] in ("M", "P"))
                 if not nr or not passt:
                     p = self.win.projekt
                     self.photo.befund = naechste_nummer(p.photos + p.panos, key)
@@ -438,12 +443,19 @@ class PhotoRow(QFrame):
                 self.photo.befund = ""
             if self.befund_edit:
                 self.befund_edit.setText(self.photo.befund)
+                self._teil_zeigen()
         self._apply_style()
         self.win.set_dirty()
+
+    def _teil_zeigen(self):
+        if getattr(self, "teil_lbl", None) is not None:
+            nr = self.win.projekt.teilnummer(self.photo) if self.photo.befund else ""
+            self.teil_lbl.setText(f"→ {nr}  " if nr else "")
 
     def _befund(self):
         self.photo.befund = self.befund_edit.text().strip().upper()
         self.befund_edit.setText(self.photo.befund)
+        self._teil_zeigen()
         self.win.set_dirty()
 
     def _text(self):

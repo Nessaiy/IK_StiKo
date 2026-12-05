@@ -190,7 +190,7 @@
 
 <script>
 "use strict";
-const VERSION = "IK StiKo Handy 0.0.4";
+const VERSION = "IK StiKo Handy 0.0.5";
 const $ = id => document.getElementById(id);
 const pad = (n, l = 2) => String(n).padStart(l, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -235,7 +235,7 @@ const DB = {
 };
 
 /* ---------------- Zustand ---------------- */
-const S = { k: null, stream: null, mikro: null, tonWeiter: false, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
+const S = { k: null, neu: null, stream: null, mikro: null, tonWeiter: false, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
 const speichereK = () => DB.put("kontrollen", S.k);
 
 /* ---------------- Übersicht ---------------- */
@@ -286,7 +286,7 @@ $("neu-btn").onclick = async () => {
 
 /* ---------------- Aufnahme ---------------- */
 async function starte(k) {
-  S.k = k; S.modus = ""; S.befund = ""; S.aktiv = true; stoppeTon();
+  S.k = k; S.modus = ""; S.befund = ""; S.neu = null; S.aktiv = true; stoppeTon();
   $("proj-anz").textContent = [k.projekt, k.kontroll].filter(Boolean).join(" · ") || "Kontrolle";
   zeige("cam");
   zeigeModus();
@@ -384,13 +384,17 @@ async function wachHalten() {
 /* Modus: Mangel/Prüfen starten jeweils einen neuen Befund. Behoben gehört zum letzten Mangel. */
 function setzeModus(m) {
   const z = S.k.zaehler;
-  if (m === "") { S.modus = ""; S.befund = ""; }
-  else if (m === "mangel") { z.M++; S.modus = m; S.befund = "M" + z.M; S.k.letzterMangel = S.befund; }
-  else if (m === "pruefen") { z.P++; S.modus = m; S.befund = "P" + z.P; }
+  if (m === "") { S.modus = ""; S.befund = ""; S.neu = null; }
+  else if (m === "mangel" || m === "pruefen") {
+    // neue Befund-Nummer erst beim ersten Foto vergeben (versehentliches Tippen zählt nicht)
+    S.modus = m; S.befund = ""; S.neu = m;
+  }
   else if (m === "behoben") { waehleBehoben(); return; }
   speichereK(); zeigeModus();
-  if (m) meldung(`${MODUS_TEXT[m]} ${S.befund} – nächste Fotos`);
+  if (m) meldung(`${MODUS_TEXT[m]} – neue Stelle ${PREF[m]}${z[PREF[m]] + 1} ab dem nächsten Foto`);
 }
+const PREF = { mangel: "M", pruefen: "P", behoben: "B" };
+function bilderVon(befund) { return Object.values(S.k.fotoBefunde || {}).filter(b => b === befund).length; }
 /* Behoben: erst auswählen, welcher Mangel (M…) oder welche Abweichung (P…) behoben wurde */
 function waehleBehoben() {
   const k = S.k, fb = k.fotoBefunde || {}, fs = k.fotoStatus || {};
@@ -409,22 +413,23 @@ function waehleBehoben() {
   for (const nr of liste.filter(n => mitFoto.has(n)))
     knopf(nr, nr[0] === "M" ? "m" : "p", behoben.has(nr) ? "✓ schon Fotos" : (nr[0] === "M" ? "Mangel" : "Prüfen"),
       () => setzeBehoben(nr));
-  knopf("Neu: ohne vorherigen Befund (B" + (k.zaehler.B + 1) + ")", "neu", "", () => { k.zaehler.B++; setzeBehoben("B" + k.zaehler.B); });
+  knopf("Neu: ohne vorherigen Befund (B" + (k.zaehler.B + 1) + ")", "neu", "", () => setzeBehoben(""));
   knopf("Abbrechen", "abbr", "", () => {});
   $("wahl").classList.remove("hidden");
 }
 function setzeBehoben(nr) {
-  S.modus = "behoben"; S.befund = nr;
+  S.modus = "behoben"; S.befund = nr; S.neu = nr ? null : "behoben";  // "" = neuer B-Befund ab dem nächsten Foto
   speichereK(); zeigeModus();
-  meldung(nr[0] === "B" ? `Behoben ${nr} – nächste Fotos` : `Behoben → ${nr} – nächste Fotos (nachher)`);
+  meldung(nr ? `Behoben → ${nr} – nächste Fotos (nachher)` : `Behoben B${S.k.zaehler.B + 1} ab dem nächsten Foto`);
 }
 
 function zeigeModus() {
   $("bild").className = S.modus;
   for (const b of document.querySelectorAll("#modi button")) b.classList.toggle("aktiv", b.dataset.m === S.modus);
   let t = MODUS_TEXT[S.modus];
-  if (S.modus === "behoben" && /^[MP]/.test(S.befund)) t = `Behoben → ${S.befund} (nachher)`;
-  else if (S.befund) t += " " + S.befund;
+  if (S.neu) t += ` – neu: ${PREF[S.neu]}${S.k.zaehler[PREF[S.neu]] + 1}.1`;
+  else if (S.modus === "behoben" && /^[MP]/.test(S.befund)) t = `Behoben → ${S.befund} · nächstes Bild ${S.befund}.${bilderVon(S.befund) + 1}`;
+  else if (S.befund) t += ` ${S.befund} · nächstes Bild ${S.befund}.${bilderVon(S.befund) + 1}`;
   $("modus-text").textContent = t;
 }
 for (const b of document.querySelectorAll("#modi button")) b.onclick = () => setzeModus(b.dataset.m);
@@ -438,6 +443,9 @@ $("ausloeser").onclick = async () => {
   const blitz = $("blitz"); blitz.style.transition = "none"; blitz.style.opacity = 0.8;
   requestAnimationFrame(() => { blitz.style.transition = "opacity .3s"; blitz.style.opacity = 0; });
   const blob = mitExif(await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)), jetzt);
+  if (S.neu) {  // erstes Foto einer neuen Stelle -> jetzt erst hochzählen
+    const pf = PREF[S.neu]; S.k.zaehler[pf]++; S.befund = pf + S.k.zaehler[pf]; S.neu = null;
+  }
   const nr = (S.k.fotoNr || 0) + 1; S.k.fotoNr = nr;
   const id = `${S.k.id}_${pad(nr, 4)}`;
   await DB.put("fotos", { id, kid: S.k.id, nr, zeit: iso(jetzt), status: S.modus, befund: S.befund, blob });
@@ -445,6 +453,7 @@ $("ausloeser").onclick = async () => {
   (S.k.fotoStatus = S.k.fotoStatus || {})[id] = S.modus;
   await speichereK();
   fuegeThumb({ id, status: S.modus, blob }, true);
+  if (S.befund) { meldung(`${S.befund}.${bilderVon(S.befund)} gespeichert`, 1100); zeigeModus(); }
 };
 
 /* Aufnahmezeit als EXIF in das JPEG schreiben, damit auch einzeln gesicherte Fotos
@@ -589,11 +598,12 @@ async function baueExport(k) {
   const stuecke = (await DB.vonK("audio", k.id)).sort((a, b) => a.id.localeCompare(b.id));
   const man = { format: "IK_StiKo-Handy", version: 1, app: VERSION, projekt_nr: k.projekt, kontroll_nr: k.kontroll,
     bauvorhaben: k.bv, start: k.start, ende: k.ende, fotos: [], audio: [] };
-  const dateien = [];
+  const dateien = [], zaehlTeil = {};
   for (const f of fotos) {
     const name = `IMG_${stempel(f.zeit)}_${pad(f.nr, 3)}.jpg`;
     dateien.push({ name, data: new Uint8Array(await f.blob.arrayBuffer()) });
-    man.fotos.push({ datei: name, zeit: f.zeit, status: f.status, befund: f.befund });
+    const teil = f.befund ? (zaehlTeil[f.befund] = (zaehlTeil[f.befund] || 0) + 1) : 0;
+    man.fotos.push({ datei: name, zeit: f.zeit, status: f.status, befund: f.befund, bild: f.befund ? `${f.befund}.${teil}` : "" });
   }
   for (const a of k.audio) {
     const teile = stuecke.filter(s => s.seg === a.seg).map(s => s.blob);

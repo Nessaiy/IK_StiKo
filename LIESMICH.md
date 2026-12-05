@@ -33,14 +33,16 @@ Vor dem Foto mit dem Daumen den Modus wählen – er bleibt, bis ein anderer gew
 | Knopf | Wirkung |
 |---|---|
 | Doku | Fotos ohne Kennzeichnung |
-| ✕ Mangel | startet einen neuen Mangel (M1, M2 …), folgende Fotos rot |
-| ? Prüfen | startet eine neue Abweichung (P1 …), folgende Fotos gelb |
+| ✕ Mangel | neue Stelle mit Mangel (M1, M2 …), folgende Fotos rot: M1.1, M1.2 … – bis erneut auf Mangel getippt wird, dann M2.1 … |
+| ? Prüfen | neue Stelle mit Abweichung (P1, P2 …), folgende Fotos gelb: P1.1, P1.2 … – erneut tippen = P2.1 … |
 | ✓ Behoben | Auswahl, was behoben wurde: ein Mangel (M…) oder eine Abweichung (P…) – folgende Fotos grün als Nachher-Fotos dazu; oder „Neu“ = eigener Befund B1 … ohne Vorher-Foto |
 
-Der Rahmen um das Kamerabild zeigt den aktuellen Modus. Auf ein Vorschaubild tippen = Foto löschen.
+Eine neue Nummer wird erst mit dem ersten Foto vergeben – versehentliches Tippen zählt nicht.
+Mehrere Fotos derselben Stelle (M1.1, M1.2 …) gelten als ein Befund; im Bericht steht M1 mit allen Texten.
+Der Rahmen um das Kamerabild zeigt den aktuellen Modus, darunter steht die nächste Bildnummer. Auf ein Vorschaubild tippen = Foto löschen.
 
-**Sprechen: erst Foto, dann sprechen.** Was nach einem Foto gesagt wird, gehört zu diesem Foto (bzw. zum ganzen
-Befund, z. B. M1), bis das nächste Foto gemacht wird. Allgemeines: das Kontrollblatt fotografieren und danach sprechen –
+**Sprechen: erst Foto, dann sprechen.** Was nach einem Foto gesagt wird, gehört zu genau diesem Foto (z. B. M1.2),
+bis das nächste Foto gemacht wird; im Bericht werden die Texte je Befund zusammengefasst (M1.1: … M1.2: …). Allgemeines: das Kontrollblatt fotografieren und danach sprechen –
 das landet unter „Feststellungen“. Ebenso alles vor dem ersten Foto und alles, was mehr als 90 s nach einem Foto
 beginnt (ununterbrochenes Weitersprechen bleibt beim Foto).
 
