@@ -11,6 +11,9 @@ import os
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from stiko_doku.sprache import lade_audio  # eigener Decoder (passt zu allen PyAV-Versionen)
+
 FACHBEGRIFFE = ("Stichprobenhafte Kontrolle. Bauteile: Sparren, Pfette, Bewehrung, Bügel, Betondeckung, "
                 "Durchmesser, Achse, Position, Nägel, Schrauben, Stütze, Unterzug, Bodenplatte, Mangel, "
                 "Abweichung, nachrechnen.")
@@ -85,7 +88,7 @@ def main():
         start, dauer, quelle = aufnahmestart(auf)
         ausgabe.append(f"Aufnahme {os.path.basename(auf)}: Start {start:%H:%M:%S} ({quelle}), Dauer {dauer:.0f} s")
         t1 = time.time()
-        segs, info = model.transcribe(auf, language="de", word_timestamps=True, vad_filter=vad,
+        segs, info = model.transcribe(lade_audio(auf), language="de", word_timestamps=True, vad_filter=vad,
                                       initial_prompt=FACHBEGRIFFE, beam_size=5)
         for s in segs:
             woerter = []

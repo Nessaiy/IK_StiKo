@@ -89,12 +89,36 @@ def aufnahme_info(pfad: str) -> tuple[dt.datetime, float, str]:
     return dt.datetime.fromtimestamp(os.path.getmtime(pfad)).replace(microsecond=0), dauer, "Dateidatum"
 
 
+def lade_audio(pfad: str, rate: int = 16000):
+    """Liest eine Tondatei (m4a, mp3, wav, webm …) als 16-kHz-Mono-float32-Array.
+    Eigene Umsetzung statt faster_whisper.decode_audio – die passt nicht zu neueren PyAV-Versionen
+    (dort fehlt der Parameter 'metadata_errors')."""
+    import av
+    import numpy as np
+    teile = []
+    with av.open(pfad, mode="r") as container:
+        resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=rate)
+        for frame in container.decode(audio=0):
+            try:
+                frames = resampler.resample(frame)
+            except Exception:  # einzelne defekte Blöcke überspringen
+                continue
+            for f in (frames if isinstance(frames, list) else [frames]):
+                if f is not None:
+                    teile.append(f.to_ndarray().reshape(-1))
+        for f in resampler.resample(None) or []:  # Rest aus dem Resampler holen
+            teile.append(f.to_ndarray().reshape(-1))
+    if not teile:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(teile).astype(np.float32) / 32768.0
+
+
 def transkribiere(modellpfad: str, audio: str, fortschritt=None) -> tuple[list[dict], str]:
     """-> ([{'von','bis','text','unsicher':[…]}, …], geraet)"""
     modell, geraet = lade_modell(modellpfad)
     import importlib.util
     vad = importlib.util.find_spec("onnxruntime") is not None  # Pausenerkennung nur, wenn vorhanden
-    segs, info = modell.transcribe(audio, language="de", word_timestamps=True, vad_filter=vad,
+    segs, info = modell.transcribe(lade_audio(audio), language="de", word_timestamps=True, vad_filter=vad,
                                    initial_prompt=FACHBEGRIFFE, beam_size=5)
     dauer = getattr(info, "duration", 0) or 0
     out = []

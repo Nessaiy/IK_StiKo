@@ -1,5 +1,5 @@
 // Offline-Betrieb: App-Dateien werden zwischengespeichert. Neue Version -> CACHE hochzählen.
-const CACHE = "ikstiko-v3";
+const CACHE = "ikstiko-v4";
 const DATEIEN = ["./", "index.html", "manifest.json", "logo.png", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

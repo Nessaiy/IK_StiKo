@@ -35,7 +35,7 @@ Vor dem Foto mit dem Daumen den Modus wählen – er bleibt, bis ein anderer gew
 | Doku | Fotos ohne Kennzeichnung |
 | ✕ Mangel | startet einen neuen Mangel (M1, M2 …), folgende Fotos rot |
 | ? Prüfen | startet eine neue Abweichung (P1 …), folgende Fotos gelb |
-| ✓ Behoben | folgende Fotos grün und dem letzten Mangel zugeordnet (vorher / nachher); nochmal tippen = eigener Befund B1 … |
+| ✓ Behoben | Auswahl, was behoben wurde: ein Mangel (M…) oder eine Abweichung (P…) – folgende Fotos grün als Nachher-Fotos dazu; oder „Neu“ = eigener Befund B1 … ohne Vorher-Foto |
 
 Der Rahmen um das Kamerabild zeigt den aktuellen Modus. Auf ein Vorschaubild tippen = Foto löschen.
 

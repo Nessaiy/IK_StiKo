@@ -33,7 +33,7 @@ STATUS = {
     "ok": ("In Ordnung", "IN ORDNUNG", "#2E7D32"),
     "pruefen": ("Abweichung – Prüfung / Nachrechnung erforderlich", "PRÜFEN", "#E0A800"),
     "mangel": ("Mangel – Ausbesserung erforderlich", "MANGEL", "#D32F2F"),
-    "behoben": ("Mangel – vor Ort behoben", "BEHOBEN", "#2E7D32"),
+    "behoben": ("vor Ort behoben (Mangel / Abweichung)", "BEHOBEN", "#2E7D32"),
 }
 BEFUND_STATUS = ("mangel", "pruefen", "behoben")
 

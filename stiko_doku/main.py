@@ -93,7 +93,7 @@ STATUS_BUTTONS = [
     ("", "–", "Ohne Kennzeichnung – reine Dokumentation"),
     ("mangel", "✕ Mangel", "Rot: Mangel – Ausbesserung erforderlich"),
     ("pruefen", "? Prüfen", "Gelb: abweichend – muss noch geprüft bzw. nachgerechnet werden"),
-    ("behoben", "✓ Behoben", "Grün: Mangel vor Ort behoben (Nachher-Foto)"),
+    ("behoben", "✓ Behoben", "Grün: Mangel oder Abweichung vor Ort behoben (Nachher-Foto)"),
 ]
 
 
@@ -612,7 +612,10 @@ class ZettelField(QLabel):
     def dropEvent(self, e):
         paths = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
         imgs = [p for p in paths if os.path.splitext(p)[1].lower() in IMAGE_EXT]
-        if imgs:
+        if any(p.lower().endswith(".zip") for p in paths):  # Handy-Paket auf das Zettel-Feld gezogen
+            self.win.add_files(paths, "kontrolle")
+            e.acceptProposedAction()
+        elif imgs:
             self.win.set_zettel(imgs[0])
             e.acceptProposedAction()
 
@@ -1384,6 +1387,7 @@ class MainWindow(QMainWindow):
     def add_dialog(self, target="auto"):
         exts = " ".join(f"*{x}" for x in sorted(IMAGE_EXT))
         paths, _ = QFileDialog.getOpenFileNames(self, "Bilder hinzufügen", self.settings.value("dir_img", ""),
+                                                f"Bilder und Handy-Paket ({exts} *.zip);;Handy-Paket (*.zip);;"
                                                 f"Bilder ({exts});;Alle Dateien (*)")
         if paths:
             self.settings.setValue("dir_img", os.path.dirname(paths[0]))

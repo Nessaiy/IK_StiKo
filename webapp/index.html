@@ -88,6 +88,18 @@
     #modi { flex-wrap: wrap; } #modi button { flex: 1 1 45%; }
   }
 
+  /* ---------- Auswahl „Behoben“ ---------- */
+  #wahl { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; z-index:20; }
+  #wahl .blatt { width:100%; max-height:75dvh; overflow-y:auto; background:#0E1626; border-radius:16px 16px 0 0;
+    padding:14px 12px calc(env(safe-area-inset-bottom) + 12px); }
+  #wahl h3 { margin:2px 4px 10px; font-size:16px; }
+  #wahl .raster { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  #wahl button { padding:16px 4px; font-size:18px; font-weight:800; color:#fff; border:3px solid transparent; }
+  #wahl button.m { background:#7A2020; } #wahl button.p { background:#6E5A08; }
+  #wahl button .klein { display:block; font-size:11px; font-weight:600; opacity:.85; margin-top:3px; }
+  #wahl button.neu { grid-column: 1 / -1; background:#1E4A22; font-size:15px; }
+  #wahl button.abbr { grid-column: 1 / -1; background:#2A3B57; font-size:15px; }
+
   /* ---------- Abschluss ---------- */
   #ende { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 18px) 16px 30px; background:#F4F6F9; color:#1F2A3D; }
   .zusammen div { padding:5px 0; border-bottom:1px solid #E3E7EE; }
@@ -171,10 +183,14 @@
 </div>
 
 <div id="meldung"></div>
+<div id="wahl" class="hidden"><div class="blatt">
+  <h3>✓ Behoben – welcher Befund?</h3>
+  <div class="raster" id="wahl-liste"></div>
+</div></div>
 
 <script>
 "use strict";
-const VERSION = "IK StiKo Handy 0.0.3";
+const VERSION = "IK StiKo Handy 0.0.4";
 const $ = id => document.getElementById(id);
 const pad = (n, l = 2) => String(n).padStart(l, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -371,20 +387,43 @@ function setzeModus(m) {
   if (m === "") { S.modus = ""; S.befund = ""; }
   else if (m === "mangel") { z.M++; S.modus = m; S.befund = "M" + z.M; S.k.letzterMangel = S.befund; }
   else if (m === "pruefen") { z.P++; S.modus = m; S.befund = "P" + z.P; }
-  else if (m === "behoben") {
-    const nochmal = S.modus === "behoben";
-    if (S.k.letzterMangel && !nochmal) S.befund = S.k.letzterMangel;
-    else { z.B++; S.befund = "B" + z.B; }
-    S.modus = m;
-  }
+  else if (m === "behoben") { waehleBehoben(); return; }
   speichereK(); zeigeModus();
   if (m) meldung(`${MODUS_TEXT[m]} ${S.befund} – nächste Fotos`);
 }
+/* Behoben: erst auswählen, welcher Mangel (M…) oder welche Abweichung (P…) behoben wurde */
+function waehleBehoben() {
+  const k = S.k, fb = k.fotoBefunde || {}, fs = k.fotoStatus || {};
+  const mitFoto = new Set(Object.values(fb).filter(Boolean));
+  const behoben = new Set(Object.keys(fs).filter(id => fs[id] === "behoben").map(id => fb[id]));
+  const liste = [];
+  for (let i = k.zaehler.M; i >= 1; i--) liste.push("M" + i);
+  for (let i = k.zaehler.P; i >= 1; i--) liste.push("P" + i);
+  const ziel = $("wahl-liste"); ziel.innerHTML = "";
+  const knopf = (text, klasse, klein, wenn) => {
+    const b = document.createElement("button"); b.className = klasse; b.textContent = text;
+    if (klein) { const s = document.createElement("span"); s.className = "klein"; s.textContent = klein; b.appendChild(s); }
+    b.onclick = () => { $("wahl").classList.add("hidden"); wenn(); };
+    ziel.appendChild(b);
+  };
+  for (const nr of liste.filter(n => mitFoto.has(n)))
+    knopf(nr, nr[0] === "M" ? "m" : "p", behoben.has(nr) ? "✓ schon Fotos" : (nr[0] === "M" ? "Mangel" : "Prüfen"),
+      () => setzeBehoben(nr));
+  knopf("Neu: ohne vorherigen Befund (B" + (k.zaehler.B + 1) + ")", "neu", "", () => { k.zaehler.B++; setzeBehoben("B" + k.zaehler.B); });
+  knopf("Abbrechen", "abbr", "", () => {});
+  $("wahl").classList.remove("hidden");
+}
+function setzeBehoben(nr) {
+  S.modus = "behoben"; S.befund = nr;
+  speichereK(); zeigeModus();
+  meldung(nr[0] === "B" ? `Behoben ${nr} – nächste Fotos` : `Behoben → ${nr} – nächste Fotos (nachher)`);
+}
+
 function zeigeModus() {
   $("bild").className = S.modus;
   for (const b of document.querySelectorAll("#modi button")) b.classList.toggle("aktiv", b.dataset.m === S.modus);
   let t = MODUS_TEXT[S.modus];
-  if (S.modus === "behoben" && S.befund.startsWith("M")) t = `Behoben → ${S.befund} (nachher)`;
+  if (S.modus === "behoben" && /^[MP]/.test(S.befund)) t = `Behoben → ${S.befund} (nachher)`;
   else if (S.befund) t += " " + S.befund;
   $("modus-text").textContent = t;
 }
@@ -403,6 +442,7 @@ $("ausloeser").onclick = async () => {
   const id = `${S.k.id}_${pad(nr, 4)}`;
   await DB.put("fotos", { id, kid: S.k.id, nr, zeit: iso(jetzt), status: S.modus, befund: S.befund, blob });
   S.k.fotoBefunde[id] = S.befund;
+  (S.k.fotoStatus = S.k.fotoStatus || {})[id] = S.modus;
   await speichereK();
   fuegeThumb({ id, status: S.modus, blob }, true);
 };
@@ -455,7 +495,7 @@ function fuegeThumb(f, neu) {
   img.src = URL.createObjectURL(f.blob); img.className = f.status || "";
   img.onclick = async () => {
     if (!confirm("Dieses Foto löschen?")) return;
-    await DB.del("fotos", f.id); delete S.k.fotoBefunde[f.id]; await speichereK();
+    await DB.del("fotos", f.id); delete S.k.fotoBefunde[f.id]; if (S.k.fotoStatus) delete S.k.fotoStatus[f.id]; await speichereK();
     URL.revokeObjectURL(img.src); img.remove(); zaehle();
   };
   $("thumbs").prepend(img);
