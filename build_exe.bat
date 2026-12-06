@@ -27,18 +27,20 @@ echo [1/5] Bibliotheken installieren (nur fuer den eigenen Benutzer, ohne Admin)
 python -m pip install --user --upgrade -r requirements.txt pyinstaller || goto fehler
 
 echo.
-echo [2/5] Kartenerkennung und Spracherkennung (optional) ...
-python -m pip install --user --upgrade zxing-cpp || python -m pip install --user --upgrade opencv-python-headless || echo   (Kartenerkennung nicht verfuegbar)
+echo [2/5] QR-Erkennung Kontrollblatt und Spracherkennung (optional) ...
+python -m pip install --user --upgrade zxing-cpp || python -m pip install --user --upgrade opencv-python-headless || echo   (QR-Erkennung Kontrollblatt nicht verfuegbar)
 python -m pip install --user --upgrade ctranslate2 av tokenizers huggingface_hub && python -m pip install --user --upgrade --no-deps faster-whisper && set "EXTRA=--collect-data faster_whisper --collect-binaries ctranslate2 --collect-submodules av --collect-binaries av"
 if not defined EXTRA echo   (Spracherkennung konnte nicht installiert werden - Programm wird ohne gebaut)
 python -m pip install --user --upgrade onnxruntime >NUL 2>&1 && set "EXTRA=%EXTRA% --hidden-import onnxruntime --collect-binaries onnxruntime"
 python -c "import zxingcpp" 2>NUL && set "EXTRA=%EXTRA% --hidden-import zxingcpp --exclude-module cv2"
 set "EXTRA=%EXTRA% --exclude-module _pytest --exclude-module pytest --exclude-module matplotlib --exclude-module pkg_resources --exclude-module setuptools --exclude-module torch --exclude-module transformers --exclude-module tkinter"
+rem reportlab laedt die Barcode-Module (QR-Code Kontrollblatt) erst zur Laufzeit -> ausdruecklich mitnehmen
+set "EXTRA=%EXTRA% --collect-submodules reportlab.graphics.barcode"
 
 echo.
-echo [3/5] Build-Zeit und Kartenvorlage ...
+echo [3/5] Build-Zeit und Kontrollblatt-Vorlage ...
 python tools\write_build_info.py || goto fehler
-python tools\karten_erstellen.py || goto fehler
+python tools\kontrollblatt_erstellen.py || goto fehler
 
 echo.
 echo [4/5] EXE erzeugen ...
@@ -54,13 +56,24 @@ robocopy "%LOCALDIST%\IK_StiKo" "%ZIEL%" /MIR /R:10 /W:2 /XD modell cuda /XF IK_
 if errorlevel 8 goto kopierfehler
 
 echo.
+echo Selbsttest ...
+if exist "%ZIEL%\IK_StiKo_selbsttest.txt" del "%ZIEL%\IK_StiKo_selbsttest.txt"
 start "" /wait "%ZIEL%\IK_StiKo.exe" --selbsttest
-if exist "%ZIEL%\IK_StiKo_selbsttest.txt" type "%ZIEL%\IK_StiKo_selbsttest.txt"
+if not exist "%ZIEL%\IK_StiKo_selbsttest.txt" goto testfehler
+type "%ZIEL%\IK_StiKo_selbsttest.txt"
+findstr /b /c:"FEHLER" "%ZIEL%\IK_StiKo_selbsttest.txt" >NUL && goto testfehler
 echo.
 echo Fertig:  dist\IK_StiKo\IK_StiKo.exe
 echo Den ganzen Ordner dist\IK_StiKo kopieren (EXE + Unterordner _internal).
 pause
 exit /b 0
+
+:testfehler
+echo.
+echo ACHTUNG: Die EXE wurde gebaut, startet aber nicht fehlerfrei (Selbsttest fehlgeschlagen).
+echo Bitte die Fehlermeldung bzw. den Inhalt von dist\IK_StiKo\IK_StiKo_selbsttest.txt an Claude schicken.
+pause
+exit /b 1
 
 :kopierfehler
 echo.

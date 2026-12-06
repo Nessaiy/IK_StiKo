@@ -1,21 +1,15 @@
-"""Markierungskarten: Erkennung der QR-Codes in Fotos und Bildung der Befunde (M1, P1, B1 …)."""
+"""QR-Code des Kontrollblatts in Fotos erkennen und Befund-Nummern (M1, P1, B1 …) bilden."""
 from __future__ import annotations
 
 import datetime as dt
 
-KARTEN = {
-    "mangel": {"code": "IKSTIKO:MANGEL", "titel": "MANGEL", "untertitel": "Ausbesserung erforderlich",
-               "farbe": "#D32F2F", "schrift": "#FFFFFF"},
-    "pruefen": {"code": "IKSTIKO:PRUEFEN", "titel": "PRÜFEN", "untertitel": "abweichend – nachrechnen / prüfen",
-                "farbe": "#F2C200", "schrift": "#2B2300"},
-    "behoben": {"code": "IKSTIKO:BEHOBEN", "titel": "BEHOBEN", "untertitel": "Mangel vor Ort behoben",
-                "farbe": "#2E7D32", "schrift": "#FFFFFF"},
-}
-ZETTEL_CODE = "IKSTIKO:ZETTEL"  # QR-Code oben rechts auf dem Kontrollblatt
-CODE_ZU_STATUS = {k["code"]: s for s, k in KARTEN.items()}
-CODE_ZU_STATUS[ZETTEL_CODE] = "zettel"
+# QR-Codes oben rechts auf dem Kontrollblatt (Seite 1 / Seite 2). Markierungskarten gibt es nicht mehr –
+# die Kennzeichnung (Mangel / Prüfen / Behoben) läuft über die Knöpfe der Handy-App.
+ZETTEL_CODE = "IKSTIKO:ZETTEL"
+ZETTEL2_CODE = "IKSTIKO:ZETTEL2"
+CODE_ZU_STATUS = {ZETTEL_CODE: "zettel", ZETTEL2_CODE: "zettel2"}
 PREFIX = {"mangel": "M", "pruefen": "P", "behoben": "B"}
-GRUPPEN_ABSTAND = dt.timedelta(minutes=2)   # gleiche Karte innerhalb von 2 min = derselbe Befund
+GRUPPEN_ABSTAND = dt.timedelta(minutes=2)   # gleiche Farbe innerhalb von 2 min = derselbe Befund
 BEHOBEN_ABSTAND = dt.timedelta(minutes=30)  # Grün bis 30 min nach Rot = dieser Mangel wurde behoben
 
 
@@ -37,12 +31,12 @@ def erkennung_verfuegbar() -> bool:
 
 
 def karte_im_bild(im) -> str | None:
-    """Sucht einen IK_StiKo-QR-Code im (PIL-)Bild. Gibt den Status, "zettel" (Kontrollblatt) oder None zurück."""
+    """Sucht den QR-Code des Kontrollblatts im (PIL-)Bild. Gibt "zettel", "zettel2" oder None zurück."""
     art, mod = _decoder()
     if not art:
         return None
     versuche = [im]
-    if max(im.size) > 2600:  # kleine Karte im großen Foto: erst verkleinert, dann voll
+    if max(im.size) > 2600:  # erst verkleinert (schnell), dann in voller Größe
         k = im.copy()
         k.thumbnail((2600, 2600))
         versuche = [k, im]
@@ -67,7 +61,7 @@ def karte_im_bild(im) -> str | None:
 
 
 def bilde_befunde(photos) -> None:
-    """Vergibt Befund-Nummern an markierte Fotos (Reihenfolge der Liste = Aufnahmereihenfolge).
+    """Vergibt Befund-Nummern an von Hand markierte Fotos (Reihenfolge der Liste = Aufnahmereihenfolge).
 
     - gleiche Farbe, höchstens 2 min auseinander, keine andere Farbe dazwischen -> derselbe Befund
     - Grün kurz nach einem Rot -> gehört zu diesem Mangel (vor Ort behoben)

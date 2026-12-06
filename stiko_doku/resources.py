@@ -1,7 +1,7 @@
 import os
 import sys
 
-VERSION = "0.0.7"
+VERSION = "0.0.8"
 
 try:
     from .build_info import BUILD  # wird von build_exe.bat erzeugt
@@ -16,11 +16,14 @@ FUSSZEILE = (
 
 HINWEIS_TEXT = (
     "Die Kontrolle erfolgte als stichprobenhafte Kontrolle gemäß § 68 Abs. 3 Satz 3 BauO NRW 2018 und "
-    "stellt keine vollständige Überwachung sämtlicher Ausführungsarbeiten dar. Festgestellte Beanstandungen "
+    "stellt keine vollständige Überwachung sämtlicher Ausführungsarbeiten dar. Festgestellte Mängel aus statischer Sicht "
     "sind vor dem Betonieren, Verkleiden oder sonstigen Verdecken der betroffenen Bauteile zu beseitigen. "
     "Die Ausführung darf erst nach schriftlicher Freigabe durch den qTWP / die berechtigte Person fortgesetzt "
     "werden. Die Freigabe kann nach Vorlage geeigneter Nachweise oder nach erneuter Kontrolle erfolgen."
 )
+KORREKTUR_MAIL = "info@kuhlmann-ing.de"  # Adresse für Nachweise / Korrekturen (steht auch in der Fußzeile)
+HINWEIS_TEXT_BASIS = HINWEIS_TEXT  # ohne Mail-Satz (Kontrollblatt druckt den Mail-Hinweis hervorgehoben)
+HINWEIS_TEXT = HINWEIS_TEXT + f" Nachweise der Mängelbeseitigung (z. B. Fotos) bitte an {KORREKTUR_MAIL} senden."
 
 
 def asset(name: str) -> str:
@@ -33,4 +36,4 @@ ENTSCHEIDUNG = {
     "nicht_erteilt": "Freigabe nicht erteilt",
 }
 NICHT_ERTEILT_TEXT = ("Nachweis der Mängelbeseitigung durch die Bauleitung bzw. Bestätigung der Abweichung "
-                      "erforderlich.")
+                      "erforderlich – bitte an info@kuhlmann-ing.de senden.")

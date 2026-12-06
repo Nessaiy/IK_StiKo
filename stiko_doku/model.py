@@ -32,7 +32,7 @@ FREIGABE_OPTIONEN = ["E-Mail", "Fotodokumentation", "Videokonferenz", "Ortstermi
 STATUS = {
     "ok": ("In Ordnung", "IN ORDNUNG", "#2E7D32"),
     "pruefen": ("Abweichung – Prüfung / Nachrechnung erforderlich", "PRÜFEN", "#E0A800"),
-    "mangel": ("Mangel – Ausbesserung erforderlich", "MANGEL", "#D32F2F"),
+    "mangel": ("Mangel aus statischer Sicht – Ausbesserung erforderlich", "MANGEL", "#D32F2F"),
     "behoben": ("vor Ort behoben (Mangel / Abweichung)", "BEHOBEN", "#2E7D32"),
 }
 BEFUND_STATUS = ("mangel", "pruefen", "behoben")
@@ -48,7 +48,7 @@ FORM_FIELDS = {
     "uhrzeit": "Uhrzeit",
     "bauzustand": "Kontrollierter Bauzustand / Bauteile",
     "feststellungen": "Feststellungen",
-    "beanstandungen": "Beanstandungen",
+    "beanstandungen": "Mängel aus statischer Sicht",
     "ort_datum": "Ort / Datum",
     "qtwp": "qTWP / Berechtigte Person",
     "fg_datum": "Freigabe erteilt am",
@@ -121,6 +121,7 @@ class Projekt:
     form: dict = field(default_factory=lambda: {k: "" for k in FORM_FIELDS})
     fg_per: list = field(default_factory=list)
     zettel: Photo | None = None
+    zettel2: Photo | None = None  # zweite Seite des Kontrollblatts (Fortsetzung)
     photos: list = field(default_factory=list)
     panos: list = field(default_factory=list)
     nachweise: list = field(default_factory=list)  # Fotos für die Freigabe (WhatsApp, E-Mail …)
@@ -154,6 +155,7 @@ class Projekt:
             "form": self.form,
             "fg_per": self.fg_per,
             "zettel": rel(self.zettel) if self.zettel else None,
+            "zettel2": rel(self.zettel2) if self.zettel2 else None,
             "photos": [rel(p) for p in self.photos],
             "panos": [rel(p) for p in self.panos],
             "nachweise": [rel(p) for p in self.nachweise],
@@ -197,6 +199,7 @@ class Projekt:
         pr.form.update({k: v for k, v in (d.get("form") or {}).items() if k in FORM_FIELDS})
         pr.fg_per = [x for x in d.get("fg_per", []) if x in FREIGABE_OPTIONEN]
         pr.zettel = mk(d.get("zettel"))
+        pr.zettel2 = mk(d.get("zettel2"))
         pr.photos = [p for p in (mk(x) for x in d.get("photos", [])) if p]
         pr.panos = [p for p in (mk(x) for x in d.get("panos", [])) if p]
         pr.nachweise = [p for p in (mk(x) for x in d.get("nachweise", [])) if p]
@@ -207,10 +210,13 @@ class Projekt:
 
     # ---------- Hilfen ----------
     def alle_bilder(self) -> list:
-        return self.photos + self.panos + self.nachweise + ([self.zettel] if self.zettel else [])
+        return self.photos + self.panos + self.nachweise + self.zettel_fotos()
+
+    def zettel_fotos(self) -> list:
+        return [z for z in (self.zettel, self.zettel2) if z]
 
     def known_paths(self, nachweise: bool = False) -> set[str]:
-        src = self.nachweise if nachweise else self.photos + self.panos + ([self.zettel] if self.zettel else [])
+        src = self.nachweise if nachweise else self.photos + self.panos + self.zettel_fotos()
         return {os.path.normcase(os.path.abspath(p.path)) for p in src}
 
     def bildname(self, p: "Photo") -> str:

@@ -559,7 +559,7 @@ def _befund_rows(befunde, stati, ueberschrift):
         return []
     farbe = STATUS_TEXT[stati[0]]
     gruen = STATUS_TEXT["behoben"]
-    rows = [Paragraph(f'<font color="{farbe}"><b>{escape(ueberschrift)}</b></font>', _style(8.5))]
+    rows = [Paragraph(f'<font color="{farbe}"><b>{escape(ueberschrift)}</b></font>', _style(8.5))] if ueberschrift else []
     for b in sel:
         fb = STATUS_TEXT[b["status"]]
         bez = f'{b["nr"]} ({b["bilder"]})' if b["nr"] else b["bilder"]
@@ -646,10 +646,10 @@ def _seite1(projekt: Projekt, width, anlagen: str):
     story += [Spacer(1, 3 * mm), SectionHeading("Feststellungen"), _boxed(rows + gelb, width)]
 
     rows = _text_rows(f.get("beanstandungen"))
-    rot = _befund_rows(befunde, ("mangel", "behoben"), "Mängel:")
+    rot = _befund_rows(befunde, ("mangel", "behoben"), None)
     if rows and rot:
         rows.append(Spacer(1, 1.5 * mm))
-    story += [Spacer(1, 3 * mm), SectionHeading("Beanstandungen"), _boxed(rows + rot, width)]
+    story += [Spacer(1, 3 * mm), SectionHeading("Mängel aus statischer Sicht"), _boxed(rows + rot, width)]
 
     story += [Spacer(1, 3 * mm), SectionHeading("Hinweise"),
               Paragraph(_esc(HINWEIS_TEXT), _style(8.2, color=TEXT, align=TA_JUSTIFY, leading=10.8))]
@@ -684,7 +684,8 @@ def _seite1_freigabe(projekt: Projekt, width, anlagen: str):
     head = _style(8.5, bold=True, color=NAVY)
     data = [[Paragraph("Bezug", head), Paragraph("Befund", head), Paragraph("Erledigung / Nachweis", head)]]
     if (f.get("beanstandungen") or "").strip():
-        data.append([Paragraph("Protokoll", _style(9, True)), Paragraph(_esc(f["beanstandungen"].strip()), _style(9)), ""])
+        data.append([Paragraph("Protokoll", _style(9, True)),
+                     Paragraph("<b>Mängel aus statischer Sicht:</b><br/>" + _esc(f["beanstandungen"].strip()), _style(9)), ""])
     for b in projekt.befunde(nur_offen=True):
         farbe = STATUS_TEXT[b["status"]]
         befund = f'<font color="{farbe}"><b>{escape(STATUS[b["status"]][0])}</b></font>'
@@ -802,7 +803,7 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
     Rückgabe: {"pages", "bytes", "level", "limit_ok"}"""
     _setup_fonts()
     per_page = per_page if per_page in PhotoPage.LAYOUT else 4
-    tick = _tick_factory(len(projekt.photos) + len(projekt.panos) + (1 if projekt.zettel else 0), progress)
+    tick = _tick_factory(len(projekt.photos) + len(projekt.panos) + len(projekt.zettel_fotos()), progress)
     imgs: list[Img] = []
 
     zettel = None
@@ -810,6 +811,11 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
         tick("Zettel-Foto")
         zettel = Img(load_image(projekt.zettel.path, projekt.zettel.rotation, 2400))
         imgs.append(zettel)
+    zettel2 = None
+    if projekt.zettel2:
+        tick("Zettel-Foto Seite 2")
+        zettel2 = Img(load_image(projekt.zettel2.path, projekt.zettel2.rotation, 2400))
+        imgs.append(zettel2)
 
     n = len(projekt.photos)
     fotos = []
@@ -831,8 +837,8 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
         panos.append((ph, i, pimg, faces))
 
     anlagen = []
-    if projekt.zettel:
-        anlagen.append("Protokoll vor Ort (Foto)")
+    if projekt.zettel_fotos():
+        anlagen.append("Protokoll vor Ort (Foto" + (", 2 Seiten)" if len(projekt.zettel_fotos()) == 2 else ")"))
     if projekt.photos:
         anlagen.append(f"Fotodokumentation ({n} Bild{'er' if n != 1 else ''})")
     if projekt.panos:
@@ -842,7 +848,10 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
         s = _seite1(projekt, width, ", ".join(anlagen))
         s.append(NextPageTemplate("later"))
         if zettel:
-            s += [PageBreak(), FullImagePage("Protokoll vor Ort (Foto)", zettel, projekt.zettel.label_zeit())]
+            s += [PageBreak(), FullImagePage("Protokoll vor Ort (Foto)" + (" – Seite 1" if zettel2 else ""),
+                                             zettel, projekt.zettel.label_zeit())]
+        if zettel2:
+            s += [PageBreak(), FullImagePage("Protokoll vor Ort (Foto) – Seite 2", zettel2, projekt.zettel2.label_zeit())]
         s += _photo_pages(fotos, per_page, "Fotodokumentation", "Bild")
         for ph, i, pimg, faces in panos:
             s += [PageBreak(), PanoPage(ph, i, pimg, faces)]

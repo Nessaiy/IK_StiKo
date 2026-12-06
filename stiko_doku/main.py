@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 import sys
+import tempfile
 import traceback
 
 from PySide6.QtCore import (QObject, QRunnable, QSettings, QSize, Qt, QThread, QThreadPool, QTimer, Slot,
@@ -27,6 +29,7 @@ from .model import (FORM_FIELDS, FREIGABE_OPTIONEN, IMAGE_EXT, PROJECT_EXT, STAT
                     load_image, make_photo, read_import_file)
 from . import sprache
 from .karten import PREFIX, bilde_befunde, erkennung_verfuegbar, karte_im_bild, naechste_nummer
+from .formular import export_formular
 from .pdf_export import PhotoPage, export_freigabe_pdf, export_pdf
 from .resources import BUILD, NICHT_ERTEILT_TEXT, VERSION, asset
 
@@ -128,7 +131,7 @@ def thumb_key(p: Photo) -> str:
 # ---------------------------------------------------------------------------
 
 class ImportWorker(QObject):
-    """Liest Bilder ein (Aufnahmezeit, 360°) und sucht Markierungskarten."""
+    """Liest Bilder ein (Aufnahmezeit, 360°) und erkennt Fotos vom Kontrollblatt (QR-Code)."""
     progress = Signal(int, int, str)
     finished = Signal(object)
     failed = Signal(str)
@@ -153,10 +156,8 @@ class ImportWorker(QObject):
                         st = karte_im_bild(load_image(pfad))
                     except Exception:
                         st = None
-                    if st == "zettel":
-                        ph.karte = "zettel"
-                    elif st:
-                        ph.status = ph.karte = st
+                    if st in ("zettel", "zettel2"):  # Foto vom Kontrollblatt (QR-Code Blatt 1 / 2)
+                        ph.karte = st
                 out.append(ph)
             self.finished.emit(out)
         except Exception:
@@ -370,11 +371,10 @@ class PhotoRow(QFrame):
             b.clicked.connect(lambda _=False, k=key: self._set_status(k))
             self.st_group.addButton(b)
             st.addWidget(b)
-        if photo.karte:
-            k = QLabel("📱 am Handy markiert" if photo.karte == "handy" else "🃏 Karte erkannt")
+        if photo.karte == "handy":
+            k = QLabel("📱 am Handy markiert")
             k.setObjectName("hint")
-            k.setToolTip("Status wurde in der Handy-App gesetzt" if photo.karte == "handy"
-                         else "Status wurde über die Markierungskarte im Foto gesetzt")
+            k.setToolTip("Status wurde in der Handy-App gesetzt")
             st.addWidget(k)
         st.addStretch(1)
         if photo.audio:
@@ -576,9 +576,10 @@ class PhotoList(QListWidget):
         if not photo:
             return
         m = QMenu(self)
-        a_z = a_mv = None
+        a_z = a_z2 = a_mv = None
         if self.kind != "nachweise":
-            a_z = m.addAction("Als Foto vom Stiko-Zettel verwenden (seitengroß)")
+            a_z = m.addAction("Als Foto vom Kontrollblatt – Blatt 1 verwenden (seitengroß)")
+            a_z2 = m.addAction("Als Foto vom Kontrollblatt – Blatt 2 verwenden (seitengroß)")
             a_mv = m.addAction("Zu den Fotos verschieben" if photo.is360 else "Als 360°-Aufnahme behandeln")
         a_open = m.addAction("Bild öffnen")
         m.addSeparator()
@@ -586,8 +587,8 @@ class PhotoList(QListWidget):
         act = m.exec(self.viewport().mapToGlobal(pos))
         if act is None:
             return
-        if act == a_z:
-            self.win.photo_to_zettel(photo)
+        if act in (a_z, a_z2):
+            self.win.photo_to_zettel(photo, 1 if act == a_z else 2)
         elif act == a_mv:
             self.win.toggle_360(photo)
         elif act == a_open:
@@ -597,25 +598,27 @@ class PhotoList(QListWidget):
 
 
 class ZettelField(QLabel):
-    def __init__(self, win: "MainWindow"):
+    def __init__(self, win: "MainWindow", blatt: int = 1):
         super().__init__()
-        self.win = win
+        self.win, self.blatt = win, blatt
         self.setObjectName("zettel")
         self.setAcceptDrops(True)
         self.setAlignment(Qt.AlignCenter)
         self.setWordWrap(True)
-        self.setFixedSize(270, 370)
+        self.setFixedSize(270, 300 if blatt == 1 else 150)
         self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Foto vom ausgefüllten Stiko-Zettel hierher ziehen oder anklicken.\n"
-                        "Es erscheint im PDF seitengroß direkt nach Seite 1.")
+        self.setToolTip(f"Foto vom ausgefüllten Kontrollblatt (Blatt {blatt}) hierher ziehen oder anklicken.\n"
+                        "Es erscheint im PDF seitengroß direkt nach Seite 1.\n"
+                        "Fotos mit dem QR-Code des Kontrollblatts werden beim Einlesen automatisch hier eingesetzt.")
         self.show_empty()
 
     def show_empty(self):
         self.setPixmap(QPixmap())
-        self.setText("Foto vom Stiko-Zettel\n\nhierher ziehen\noder klicken")
+        self.setText("Foto Kontrollblatt – Blatt 1\n\nhierher ziehen\noder klicken" if self.blatt == 1
+                     else "Blatt 2 (falls benutzt)\nhierher ziehen oder klicken")
 
     def mousePressEvent(self, e):
-        self.win.choose_zettel()
+        self.win.choose_zettel(self.blatt)
 
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls():
@@ -628,7 +631,7 @@ class ZettelField(QLabel):
             self.win.add_files(paths, "kontrolle")
             e.acceptProposedAction()
         elif imgs:
-            self.win.set_zettel(imgs[0])
+            self.win.set_zettel(imgs[0], self.blatt)
             e.acceptProposedAction()
 
 
@@ -711,9 +714,11 @@ class MainWindow(QMainWindow):
             ("⤓  Aus Access importieren…", "Projektdaten aus dem Access-Export (.txt/.json) übernehmen", self.import_dialog),
             ("📂  Öffnen…", "Gespeicherte Kontrolle (.stiko) öffnen, z. B. für die spätere Freigabe", self.open_dialog),
             ("💾  Speichern", "Kontrolle als .stiko-Datei speichern (Strg+S)", self.save),
-            ("🖨  Karten drucken…", "Markierungskarten rot / gelb / grün als PDF öffnen (zum Laminieren)",
-             self.karten_drucken),
-            ("⚙  Einstellungen…", "Spracherkennung (Modellordner) und Kartenerkennung", self.einstellungen),
+            ("🖨  Kontrollblatt drucken…", "Kontrollblatt für die Baustelle (Blatt 1 + Blatt 2) als PDF öffnen –\n"
+             "Projekt-Nr., Bauvorhaben usw. aus Schritt 1 werden eingedruckt.\n"
+             "Der QR-Code oben rechts sorgt dafür, dass das Foto vom ausgefüllten Blatt automatisch erkannt wird.",
+             self.formular_drucken),
+            ("⚙  Einstellungen…", "Spracherkennung (Modellordner)", self.einstellungen),
         ]:
             b = QPushButton(txt)
             b.setObjectName("side")
@@ -833,7 +838,7 @@ class MainWindow(QMainWindow):
             ("bauzustand", "Kontrollierter Bauzustand / Bauteile", "z. B. Bewehrung Bodenplatte vor dem Betonieren"),
             ("feststellungen", "Feststellungen",
              "Was wurde geprüft / gemessen? Gelb markierte Fotos werden automatisch ergänzt."),
-            ("beanstandungen", "Beanstandungen", "Freitext. Rot markierte Fotos werden automatisch ergänzt."),
+            ("beanstandungen", "Mängel aus statischer Sicht", "Freitext. Rot markierte Fotos werden automatisch ergänzt."),
         ]:
             left.addWidget(lbl(title))
             left.addWidget(self._te(key, f"{title} – jede Zeile wird im PDF als eigene Zeile gesetzt", ph))
@@ -883,19 +888,26 @@ class MainWindow(QMainWindow):
         right_w.setFixedWidth(280)
         right = QVBoxLayout(right_w)
         right.setContentsMargins(0, 0, 0, 0)
-        right.addWidget(lbl("Foto vom Stiko-Zettel"))
-        self.zettel_field = ZettelField(self)
-        right.addWidget(self.zettel_field)
-        zb = QHBoxLayout()
-        for txt, tip, fn in [("⟲", "Gegen den Uhrzeigersinn drehen", lambda: self.rotate_zettel(-90)),
-                             ("⟳", "Im Uhrzeigersinn drehen", lambda: self.rotate_zettel(90)),
-                             ("Entfernen", "Zettel-Foto entfernen", self.clear_zettel)]:
-            b = QPushButton(txt)
-            b.setToolTip(tip)
-            b.clicked.connect(fn)
-            zb.addWidget(b)
-        right.addLayout(zb)
-        note = QLabel("Wird im PDF als Seite 2 seitengroß eingefügt.\n"
+        right.addWidget(lbl("Foto vom Kontrollblatt – Blatt 1"))
+        self.zettel_fields = {}
+        for blatt in (1, 2):
+            if blatt == 2:
+                right.addSpacing(6)
+                right.addWidget(lbl("Blatt 2 (Fortsetzung, falls benutzt)"))
+            fld = ZettelField(self, blatt)
+            self.zettel_fields[blatt] = fld
+            right.addWidget(fld)
+            zb = QHBoxLayout()
+            for txt, tip, fn in [("⟲", "Gegen den Uhrzeigersinn drehen", lambda _=False, b=blatt: self.rotate_zettel(-90, b)),
+                                 ("⟳", "Im Uhrzeigersinn drehen", lambda _=False, b=blatt: self.rotate_zettel(90, b)),
+                                 ("Entfernen", f"Foto von Blatt {blatt} entfernen", lambda _=False, b=blatt: self.clear_zettel(b))]:
+                b = QPushButton(txt)
+                b.setToolTip(tip)
+                b.clicked.connect(fn)
+                zb.addWidget(b)
+            right.addLayout(zb)
+        note = QLabel("Wird im PDF nach Seite 1 seitengroß eingefügt. Fotos mit dem QR-Code des Kontrollblatts "
+                      "werden automatisch erkannt.\n"
                       "Tipp: Ein Foto aus der Fotoliste lässt sich auch per Rechtsklick hierher übernehmen.")
         note.setObjectName("hint")
         note.setWordWrap(True)
@@ -915,8 +927,8 @@ class MainWindow(QMainWindow):
         top = QHBoxLayout()
         top.addWidget(self._title(
             "Fotos",
-            "Fotos, Sprachmemo oder ganzen StiKo-Ordner hineinziehen. Karten im Foto: ✕ Mangel · ? Prüfen · "
-            "✓ Behoben – ohne Karte = Dokumentation."), 1)
+            "Handy-Paket (ZIP), Fotos, Sprachmemo oder ganzen StiKo-Ordner hineinziehen. "
+            "Fotos vom Kontrollblatt werden am QR-Code erkannt."), 1)
         b_add = QPushButton("Bilder hinzufügen…")
         b_add.setToolTip("Bilder über den Dateidialog auswählen")
         b_add.clicked.connect(lambda: self.add_dialog("kontrolle"))
@@ -1133,7 +1145,8 @@ class MainWindow(QMainWindow):
         unsicher = sum(1 for x in bilder if x.unsicher)
         if unsicher:
             txt += f"<br><span style='color:#F2C94C'>⚠ {unsicher} Text(e) prüfen</span>"
-        txt += "<br>Zettel-Foto: " + ("ja" if p.zettel else "–")
+        txt += "<br>Foto Kontrollblatt: " + ({0: "–", 1: "Blatt 1", 2: "Blatt 1 + 2"}[len(p.zettel_fotos())]
+                                              if p.zettel or not p.zettel2 else "Blatt 2")
         if p.nachweise:
             txt += f"<br>Nachweisfotos: {len(p.nachweise)}"
         self.counts.setText(txt)
@@ -1151,9 +1164,10 @@ class MainWindow(QMainWindow):
         n = self.per_page.currentData() or 4
         lines = ["<b>Seitenaufbau</b>", "Seite 1: Formular „Stichprobenhafte Kontrolle“"]
         page = 2
-        if p.zettel:
-            lines.append(f"Seite {page}: Foto vom Stiko-Zettel (seitengroß)")
-            page += 1
+        for z, t in ((p.zettel, "Blatt 1"), (p.zettel2, "Blatt 2")):
+            if z:
+                lines.append(f"Seite {page}: Foto vom Kontrollblatt – {t} (seitengroß)")
+                page += 1
         if p.photos:
             k = -(-len(p.photos) // n)
             lines.append(f"Seite {page}–{page + k - 1}: {len(p.photos)} Fotos, je {n} pro Seite" if k > 1
@@ -1283,7 +1297,8 @@ class MainWindow(QMainWindow):
         self.projekt.form["fg_person"] = self.settings.value("qtwp", "")
         self.project_path = None
         self._load_form()
-        self.zettel_field.show_empty()
+        for fld in self.zettel_fields.values():
+            fld.show_empty()
         self.rebuild_lists()
         self.last_result.setText("")
         self.set_dirty(False)
@@ -1412,7 +1427,7 @@ class MainWindow(QMainWindow):
         if self.project_path:
             return os.path.dirname(self.project_path)
         p = self.projekt
-        for ph in p.photos + p.panos + ([p.zettel] if p.zettel else []) + p.nachweise:
+        for ph in p.photos + p.panos + p.zettel_fotos() + p.nachweise:
             return os.path.dirname(ph.path)
         if not fragen:
             return None
@@ -1506,12 +1521,13 @@ class MainWindow(QMainWindow):
 
     def _bilder_fertig(self, photos, nachweis, audios):
         zettel_neu = False
-        for p in [p for p in photos if p.karte == "zettel"]:
+        for p in [p for p in photos if p.karte in ("zettel", "zettel2")]:
+            attr = p.karte
             p.karte = ""
-            if not nachweis and self.projekt.zettel is None:  # Foto vom Kontrollblatt (QR-Code) -> Seite 1
+            if not nachweis and getattr(self.projekt, attr) is None:  # Foto vom Kontrollblatt -> Protokoll-Seite
                 photos.remove(p)
                 p.status = ""
-                self.projekt.zettel = p
+                setattr(self.projekt, attr, p)
                 zettel_neu = True
         if zettel_neu:
             self._refresh_zettel()
@@ -1529,16 +1545,9 @@ class MainWindow(QMainWindow):
             self.projekt.photos += normal
             self.projekt.panos += panos
             self.projekt.sort_by_time()
-        karten = sum(1 for p in photos if p.karte and p.karte != "handy")
         vom_handy = sum(1 for p in photos if p.zeitquelle == "handy")
         if not nachweis:
             self.autofill_zeit()
-            if karten and not vom_handy:
-                self._befunde_bilden()
-            elif karten:  # Handy-Nummern behalten, Kartenfotos bekommen neue Nummern
-                for p in photos:
-                    if p.karte and p.karte != "handy" and not p.befund:
-                        p.befund = naechste_nummer(self.projekt.photos + self.projekt.panos, p.status)
             if self.projekt.sprache:
                 self._sprache_zuordnen_alle()
         self.rebuild_lists()
@@ -1549,8 +1558,6 @@ class MainWindow(QMainWindow):
         else:
             self.go(PAGE_FOTOS)
             msg = f"{len(normal)} Foto(s) und {len(panos)} 360°-Aufnahme(n) hinzugefügt"
-            if karten:
-                msg += f", {karten} Markierungskarte(n) erkannt"
             if vom_handy:
                 msg += f", {vom_handy} aus der Handy-App"
             if zettel_neu:
@@ -1594,7 +1601,7 @@ class MainWindow(QMainWindow):
                 self, APP_NAME,
                 "Die Spracherkennung ist noch nicht eingerichtet.\n\n"
                 "Bitte unter „Einstellungen“ den Modellordner angeben (Modell mit modell_laden.bat holen).\n"
-                "Die Sprachmemo wird übersprungen – Fotos und Karten sind trotzdem eingelesen.")
+                "Die Sprachmemo wird übersprungen – die Fotos sind trotzdem eingelesen.")
             return
         self._starte(SpracheWorker(modell, audios, getattr(self, "_audio_start", {})),
                      "Sprachmemo wird umgewandelt …", self._sprache_fertig)
@@ -1692,9 +1699,27 @@ class MainWindow(QMainWindow):
             self.player.pause()
             self._audio_bereich = None
 
-    # ---------- Einstellungen / Karten ----------
-    def karten_drucken(self):
-        QDesktopServices.openUrl(QUrl.fromLocalFile(asset("Karten_IK_StiKo.pdf")))
+    # ---------- Einstellungen / Kontrollblatt ----------
+    def formular_drucken(self):
+        """Kontrollblatt für die Baustelle mit den bekannten Angaben aus Schritt 1 erzeugen und öffnen."""
+        f = self.projekt.form
+        name = "Kontrollblatt"
+        for k in ("projekt_nr", "kontroll_nr"):
+            if f.get(k, "").strip():
+                name += "_" + re.sub(r"[^\w\-]+", "-", f[k].strip())
+        ziel = os.path.join(tempfile.gettempdir(), "IK_StiKo", name + ".pdf")
+        os.makedirs(os.path.dirname(ziel), exist_ok=True)
+        try:
+            export_formular(self.projekt, ziel)
+        except PermissionError:
+            QMessageBox.warning(self, APP_NAME, "Das Kontrollblatt ist noch in einem anderen Programm geöffnet.\n"
+                                "Bitte dort schließen und erneut versuchen.")
+            return
+        except Exception:
+            QMessageBox.critical(self, APP_NAME, "Fehler beim Erstellen:\n\n" + traceback.format_exc())
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(ziel))
+        self.statusBar().showMessage("Kontrollblatt geöffnet – bitte doppelseitig oder 2 Blätter drucken.", 8000)
 
     def einstellungen(self):
         dlg = QDialog(self)
@@ -1726,8 +1751,8 @@ class MainWindow(QMainWindow):
                 + ("✓ Spracherkennung eingebaut" if motor else "✗ Spracherkennung fehlt im Programm (faster-whisper)")
                 + "<br>" + ("Grafikkarten-Dateien (Ordner „cuda“) vorhanden" if cuda
                             else "Keine Grafikkarten-Dateien – Umwandlung über den Prozessor")
-                + "<br>" + ("✓ Kartenerkennung verfügbar" if erkennung_verfuegbar()
-                            else "✗ Kartenerkennung nicht verfügbar (zxing-cpp fehlt)"))
+                + "<br>" + ("✓ Erkennung Kontrollblatt (QR-Code) verfügbar" if erkennung_verfuegbar()
+                            else "✗ Erkennung Kontrollblatt nicht verfügbar (zxing-cpp fehlt)"))
             info.setTextFormat(Qt.RichText)
             return gef
 
@@ -1850,50 +1875,57 @@ class MainWindow(QMainWindow):
             self.open_rows[p.id] = r
             self._request_thumb(p)
 
-    # ---------- Zettel ----------
-    def choose_zettel(self):
-        exts = " ".join(f"*{x}" for x in sorted(IMAGE_EXT))
-        path, _ = QFileDialog.getOpenFileName(self, "Foto vom Stiko-Zettel", self.settings.value("dir_img", ""),
-                                              f"Bilder ({exts})")
-        if path:
-            self.set_zettel(path)
+    # ---------- Kontrollblatt (Zettel) ----------
+    @staticmethod
+    def _zattr(blatt):
+        return "zettel" if blatt == 1 else "zettel2"
 
-    def set_zettel(self, path):
-        self.projekt.zettel = make_photo(path)
-        self.projekt.zettel.is360 = False
+    def choose_zettel(self, blatt=1):
+        exts = " ".join(f"*{x}" for x in sorted(IMAGE_EXT))
+        path, _ = QFileDialog.getOpenFileName(self, f"Foto vom Kontrollblatt – Blatt {blatt}",
+                                              self.settings.value("dir_img", ""), f"Bilder ({exts})")
+        if path:
+            self.set_zettel(path, blatt)
+
+    def set_zettel(self, path, blatt=1):
+        ph = make_photo(path)
+        ph.is360 = False
+        setattr(self.projekt, self._zattr(blatt), ph)
         self._refresh_zettel()
         self.set_dirty()
 
-    def photo_to_zettel(self, photo: Photo):
+    def photo_to_zettel(self, photo: Photo, blatt=1):
         for lst in (self.projekt.photos, self.projekt.panos):
             if photo in lst:
                 lst.remove(photo)
         photo.is360 = False
         photo.status = ""
-        self.projekt.zettel = photo
+        setattr(self.projekt, self._zattr(blatt), photo)
         self._refresh_zettel()
         self.rebuild_lists()
         self.set_dirty()
-        self.statusBar().showMessage("Als Foto vom Stiko-Zettel übernommen (Seite 2 im PDF).", 6000)
+        self.statusBar().showMessage(f"Als Foto vom Kontrollblatt (Blatt {blatt}) übernommen.", 6000)
 
-    def rotate_zettel(self, deg):
-        if self.projekt.zettel:
-            self.projekt.zettel.rotation = (self.projekt.zettel.rotation + deg) % 360
+    def rotate_zettel(self, deg, blatt=1):
+        z = getattr(self.projekt, self._zattr(blatt))
+        if z:
+            z.rotation = (z.rotation + deg) % 360
             self._refresh_zettel()
             self.set_dirty()
 
-    def clear_zettel(self):
-        self.projekt.zettel = None
+    def clear_zettel(self, blatt=1):
+        setattr(self.projekt, self._zattr(blatt), None)
         self._refresh_zettel()
         self.set_dirty()
 
     def _refresh_zettel(self):
-        z = self.projekt.zettel
-        if not z:
-            self.zettel_field.show_empty()
-            return
-        self.zettel_field.setText("wird geladen …")
-        self._request_thumb(z, size=700)
+        for blatt, fld in self.zettel_fields.items():
+            z = getattr(self.projekt, self._zattr(blatt))
+            if not z:
+                fld.show_empty()
+                continue
+            fld.setText("wird geladen …")
+            self._request_thumb(z, size=700)
 
     # ---------- Vorschaubilder ----------
     def _request_thumb(self, photo: Photo, size=None):
@@ -1921,17 +1953,17 @@ class MainWindow(QMainWindow):
             row = rows.get(pid)
             if row and thumb_key(row.photo) == key:
                 row.set_thumb(pix)
-        z = self.projekt.zettel
-        if z and thumb_key(z) == key:
-            self.zettel_field.setText("")
-            self.zettel_field.setPixmap(pix.scaled(self.zettel_field.size() - QSize(12, 12),
-                                                   Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        for blatt, fld in self.zettel_fields.items():
+            z = getattr(self.projekt, self._zattr(blatt))
+            if z and thumb_key(z) == key:
+                fld.setText("")
+                fld.setPixmap(pix.scaled(fld.size() - QSize(12, 12), Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
     # ---------- Export ----------
     def export(self, art="kontrolle"):
         p = self.projekt
         if art == "kontrolle":
-            if not (p.photos or p.panos or p.zettel or any(v.strip() for v in p.form.values())):
+            if not (p.photos or p.panos or p.zettel_fotos() or any(v.strip() for v in p.form.values())):
                 QMessageBox.information(self, APP_NAME, "Es ist noch nichts eingetragen.")
                 return
             offen = [b for b in p.befunde(nur_offen=True) if b["status"] == "mangel"]
@@ -2058,7 +2090,17 @@ def selbsttest() -> str:
             zeilen.append(f"OK    {mod}")
         except Exception as e:
             zeilen.append(f"FEHLT {mod} ({type(e).__name__})")
-    zeilen.append(f"Kartenerkennung: {'ja' if erkennung_verfuegbar() else 'nein'}")
+    zeilen.append(f"Erkennung Kontrollblatt (QR): {'ja' if erkennung_verfuegbar() else 'nein'}")
+    try:  # Kontrollblatt (QR-Codes) und Bericht-PDF einmal probeweise erzeugen
+        import tempfile as _tf
+        pr = Projekt()
+        pr.form["projekt_nr"] = "TEST"
+        with _tf.TemporaryDirectory() as tmp:
+            export_formular(pr, os.path.join(tmp, "blatt.pdf"))
+            export_pdf(pr, os.path.join(tmp, "bericht.pdf"), 4, 20)
+        zeilen.append("OK    PDF Kontrollblatt + Bericht")
+    except Exception as e:
+        zeilen.append(f"FEHLER PDF: {type(e).__name__}: {e}")
     m = sprache.modell_ordner_finden(QSettings(os.path.join(sprache.programmordner(), "IK_StiKo.ini"),
                                               QSettings.IniFormat).value("modell", ""))
     zeilen.append(f"Sprachmodell: {m or 'nicht gefunden'}")

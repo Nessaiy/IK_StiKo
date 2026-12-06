@@ -1,4 +1,4 @@
-# IK_StiKo 0.0.7
+# IK_StiKo 0.0.8
 
 Programm für die Dokumentation der **stichprobenhaften Kontrolle** (§ 68 Abs. 3 BauO NRW) und der anschließenden **Freigabe**.
 
@@ -8,8 +8,8 @@ Programm für die Dokumentation der **stichprobenhaften Kontrolle** (§ 68 Abs. 
 
 | Seite | Inhalt |
 |---|---|
-| 1 | Formular „Stichprobenhafte Kontrolle“ – getippt, Projektdaten aus Access. Gelb markierte Fotos erscheinen automatisch unter „Feststellungen“, rot markierte unter „Beanstandungen“. Unten: **Freigabe erteilt** (+ Freitext) oder **Freigabe nicht erteilt** (Standardtext, änderbar). |
-| 2 | Foto vom handschriftlichen Stiko-Zettel, seitengroß |
+| 1 | Formular „Stichprobenhafte Kontrolle“ – getippt, Projektdaten aus Access. Gelb markierte Fotos erscheinen automatisch unter „Feststellungen“, rot markierte unter „Mängel aus statischer Sicht“. Unten: **Freigabe erteilt** (+ Freitext) oder **Freigabe nicht erteilt** (Standardtext, änderbar). |
+| 2 (+3) | Foto vom handschriftlichen Kontrollblatt, seitengroß (Blatt 1, ggf. Blatt 2) |
 | 3 ff. | Fotos, 2 / 4 / 6 pro Seite, fortlaufend nummeriert mit Datum und Uhrzeit, farbiger Rahmen + Kennzeichen |
 | zuletzt | je 360°-Aufnahme eine Seite: Panorama + Vorn, Rechts, Hinten, Links, Oben, Unten |
 
@@ -57,7 +57,13 @@ beginnt (ununterbrochenes Weitersprechen bleibt beim Foto).
   nur die Farben müssen dann im Büro gesetzt werden.
 - Während einer Tonaufnahme muss die App im Vordergrund bleiben (Bildschirm bleibt an). Ein Anruf oder das Wechseln in
   eine andere App unterbricht den Ton; lief die Aufnahme, geht sie beim Zurückkehren automatisch als neue Datei weiter.
-„Ende“ → „Teilen“ → ZIP z. B. über „In Dateien sichern“ in den Dropbox-Ordner der Kontrolle (StiKo1).
+„Ende“ → **„Per E-Mail ans Büro“**: Die App packt eine ZIP-Datei mit verkleinerten Fotos (lange Seite 2200 px,
+reicht für den Bericht; Aufnahmezeit bleibt erhalten) plus Tonaufnahmen und öffnet das Teilen-Menü → „Mail“.
+Betreff und Text sind vorbereitet. Die Büro-Adresse wird einmal unter „Einstellungen“ auf der Startseite eingetragen
+(nur auf dem iPhone gespeichert, nicht im Programmcode) und beim Versand in die Zwischenablage kopiert → in Mail bei
+„An“ einsetzen. Ist die Datei größer als das Mail-Limit (meist 20 MB), bietet Mail automatisch **Mail Drop** an
+(Download-Link über iCloud, 30 Tage gültig; setzt eine Anmeldung bei iCloud auf dem iPhone voraus).
+„Teilen in Originalgröße“ gibt die Fotos in voller Auflösung weiter (z. B. in die Dateien-App oder per AirDrop).
 
 **Im Büro:** Die ZIP-Datei in IK_StiKo ziehen. Sie wird neben sich entpackt; Farben, Befund-Nummern, Aufnahmezeiten
 und die Tonaufnahme (mit exakter Startzeit) werden übernommen, Projekt-Nr. / Kontroll-Nr. / Bauvorhaben ebenfalls.
@@ -86,33 +92,24 @@ Zeile `const CACHE = "ikstiko-v…"` hochgezählt (mache ich bei jeder Änderung
 
 **Am PC ausprobieren:** `webapp_lokal_testen.bat` startet die App im Browser mit der PC-Kamera.
 
-## Kontrollblatt mit QR-Code
+## Kontrollblatt für die Baustelle (mit QR-Code)
 
-`vorlagen/Stichprobenhafte Kontrolle.docx / .pdf` hat oben rechts einen QR-Code. Wird das ausgefüllte Blatt
-fotografiert (mit der Handy-App im Modus Doku oder mit der normalen Kamera), erkennt IK_StiKo das Foto beim Einlesen
-und setzt es automatisch als seitengroßes Zettel-Foto. Der Code ist auf allen Blättern gleich – es kann also ein Stapel
-leerer Blätter gedruckt werden. Ist schon ein Zettel-Foto gesetzt, bleibt ein weiteres als normales Foto in der Liste.
+**Seitenleiste → „Kontrollblatt drucken…“** erzeugt das Blatt als PDF mit den Angaben aus Schritt 1 (Projekt-Nr.,
+Kontroll-Nr., Bauvorhaben, Bauherrschaft, Firma, qTWP) – z. B. direkt nach dem Access-Import. Ein leeres Blatt liegt
+als `vorlagen/Kontrollblatt_leer.pdf` bei (wird beim Bauen der EXE neu erzeugt).
 
-## Markierungskarten (rot / gelb / grün)
+- **Blatt 1:** Kopfdaten, Kontrollierter Bauzustand, Feststellungen (Abweichungen – Prüfung / Nachrechnung),
+  **Mängel aus statischer Sicht**, Hinweise, Unterschrift, Freigabe, Kästchen „Fortsetzung auf Blatt 2“.
+- **Blatt 2 (Fortsetzung):** weitere Zeilen für Feststellungen und Mängel aus statischer Sicht, Feld für eine Skizze.
+- Auf beiden Blättern der Hinweis, dass Nachweise / Korrekturen an **info@kuhlmann-ing.de** geschickt werden sollen.
+- Oben rechts steht ein QR-Code (Blatt 1 und Blatt 2 verschieden). Wird das ausgefüllte Blatt fotografiert (Handy-App
+  im Modus Doku oder normale Kamera), setzt IK_StiKo das Foto beim Einlesen automatisch als „Protokoll vor Ort“
+  Blatt 1 bzw. Blatt 2 ein (rechts auf Seite 1 „Kontrolle“). Ist dort schon ein Foto, bleibt ein weiteres als normales
+  Foto in der Liste.
+- Was nach dem Foto vom Kontrollblatt gesprochen wird, landet unter „Feststellungen“.
 
-Vorlage: **Seitenleiste → „Karten drucken…“** (bzw. `assets\Karten_IK_StiKo.pdf`). DIN A4 mit drei Karten im Format A6
-plus Anleitungskarte – ausschneiden, laminieren, Clip oder Magnet durchs Loch.
-
-| Karte im Foto | Bedeutung | Befund-Nr. |
-|---|---|---|
-| 🟥 MANGEL | Ausbesserung erforderlich | M1, M2 … |
-| 🟨 PRÜFEN | abweichend – nachrechnen / prüfen | P1, P2 … |
-| 🟩 BEHOBEN | Mangel vor Ort behoben (Nachher-Foto) | gehört zum Mangel davor (z. B. M1), sonst B1 … |
-| keine Karte | reine Dokumentation | – |
-
-- Die Karte muss **im Foto** sein (an das Bauteil klemmen oder halten). Erkannt wird der QR-Code – auch klein, schräg
-  oder unscharf (Test: Karte mit 7 % der Bildbreite wurde noch erkannt).
-- Mehrere Fotos mit derselben Karte, höchstens 2 Minuten auseinander und ohne andere Farbe dazwischen = **ein Befund**.
-- Grün innerhalb von 30 Minuten direkt nach einem Rot = dieser Mangel ist **vor Ort behoben** (vorher / nachher).
-- Nummern lassen sich im Feld neben „Bild n“ ändern (z. B. grünes Foto auf „M1“ setzen). „Befunde neu nummerieren“
-  vergibt alle Nummern neu.
-- Im PDF: farbiger Rahmen + Kennzeichen, „Bild 3 · M1“, auf Seite 1 automatisch unter Feststellungen (gelb) bzw.
-  Beanstandungen (rot, mit „→ vor Ort behoben“).
+Die Kennzeichnung der Fotos (Mangel / Prüfen / Behoben) läuft über die Knöpfe der Handy-App. Von Hand gesetzte Farben
+im Programm bekommen ebenfalls Befund-Nummern; „Befunde neu nummerieren“ vergibt sie nach Reihenfolge neu.
 
 ## Sprache (Sprachmemo)
 
@@ -145,7 +142,7 @@ Zum Ausprobieren ohne Programm: `tools\sprachtest.bat` (zeigt eine Zeitleiste Fo
 1. **Vor Ort:** Zettel ausfüllen, Fotos und 360°-Aufnahmen machen, zum Schluss den Zettel abfotografieren.
 2. **Access:** Im Projekt auf „Stichprobenkontrolle“ klicken → IK_StiKo startet mit den Projektdaten.
 3. **1 Kontrolle:** Feststellungen eintragen, Foto vom Zettel in das Feld rechts ziehen.
-4. **2 Fotos:** StiKo-Ordner (Fotos + Sprachmemo) ins Fenster ziehen. Karten und Sprache werden ausgewertet;
+4. **2 Fotos:** Handy-Paket (ZIP) bzw. StiKo-Ordner (Fotos + Sprachmemo) ins Fenster ziehen. Sprache wird ausgewertet;
    Texte prüfen (▶ Anhören), ggf. ergänzen oder Farben von Hand setzen.
    Unten „Freigabe erteilt“ oder „Freigabe nicht erteilt“ wählen.
 5. **3 PDF Kontrolle:** PDF erstellen und an den Bauleiter schicken. Daneben wird eine `.stiko`-Datei gespeichert.
@@ -235,14 +232,15 @@ je Feld (`Projekt-Nr: 2026-148`). UTF-8 und ANSI werden gelesen.
 | `stiko_doku/main.py` | Oberfläche |
 | `stiko_doku/model.py` | Daten, Aufnahmezeit (EXIF / Dateiname), 360°-Erkennung, Import, Speichern |
 | `stiko_doku/pdf_export.py` | PDF der Kontrolle und Freigabe-PDF, Größenbegrenzung |
-| `stiko_doku/karten.py` | Markierungskarten: QR-Erkennung, Befund-Nummern |
+| `stiko_doku/karten.py` | QR-Erkennung Kontrollblatt, Befund-Nummern |
+| `stiko_doku/formular.py` | Kontrollblatt für die Baustelle (Blatt 1 + 2) |
 | `stiko_doku/sprache.py` | Sprachmemo → Text (lokal), Zuordnung über die Uhrzeit |
-| `tools/karten_erstellen.py` | erzeugt `assets/Karten_IK_StiKo.pdf` |
+| `tools/kontrollblatt_erstellen.py` | erzeugt `vorlagen/Kontrollblatt_leer.pdf` |
 | `modell_laden.bat`, `tools/modell_laden.py` | lädt das Sprachmodell |
 | `tools/sprachtest.bat` | Test der Spracherkennung ohne Programm |
 | `webapp/` | Handy-App (index.html, sw.js, manifest.json, Symbole) – auf GitHub Pages hochladen |
 | `webapp_lokal_testen.bat` | Handy-App am PC im Browser testen |
-| `vorlagen/` | Kontrollblatt (Word und PDF) mit QR-Code |
+| `vorlagen/` | leeres Kontrollblatt (PDF) mit QR-Codes |
 | `stiko_doku/pano.py` | Umrechnung 360°-Panorama → 6 Blickrichtungen |
 | `stiko_doku/resources.py` | Version, Fußzeile, Hinweistext |
 | `assets/` | Logo, Programmsymbol |

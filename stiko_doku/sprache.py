@@ -138,9 +138,8 @@ def ordne_zu(projekt, datei: str, start: dt.datetime, segmente: list[dict]) -> d
     wird zu allgemeinen Feststellungen."""
     erlaubt = ("exif", "name", "handy")
     fotos = [p for p in projekt.photos + projekt.panos if p.taken_dt and p.zeitquelle in erlaubt]
-    z = projekt.zettel
-    if z is not None and z.taken_dt and z.zeitquelle in erlaubt:
-        fotos.append(z)
+    blaetter = [z for z in projekt.zettel_fotos() if z.taken_dt and z.zeitquelle in erlaubt]
+    fotos += blaetter
     fotos.sort(key=lambda p: p.taken_dt)
     zu_foto, allgemein = 0, []
     vorher_ziel, vorher_ende = None, None
@@ -156,7 +155,7 @@ def ordne_zu(projekt, datei: str, start: dt.datetime, segmente: list[dict]) -> d
             if not (nah or weiter):
                 ziel = None
         vorher_ziel, vorher_ende = ziel, start + dt.timedelta(seconds=seg["bis"])
-        if ziel is None or ziel is z:
+        if ziel is None or any(ziel is b for b in blaetter):
             allgemein.append(seg["text"])
             continue
         # Text gehört zum jeweiligen Foto (M1.1, M1.2 …); im Bericht werden die Texte je Befund zusammengefasst
