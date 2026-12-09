@@ -1,4 +1,5 @@
-"""Erzeugt vorlagen/Kontrollblatt_leer.pdf – leeres Kontrollblatt (Blatt 1 + 2) mit QR-Codes.
+"""Erzeugt vorlagen/Kontrollblatt_leer.pdf (stichprobenhafte Kontrolle) und vorlagen/Terminblatt_leer.pdf
+(allgemeiner Baustellentermin) – je Blatt 1 + 2 mit QR-Codes.
 
 Das ausgefüllte Kontrollblatt mit eingedruckten Projektdaten gibt es im Programm unter „Kontrollblatt drucken…“.
 """
@@ -11,7 +12,11 @@ from stiko_doku.formular import export_formular  # noqa: E402
 from stiko_doku.model import Projekt  # noqa: E402
 
 if __name__ == "__main__":
-    ziel = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vorlagen", "Kontrollblatt_leer.pdf")
-    os.makedirs(os.path.dirname(ziel), exist_ok=True)
-    export_formular(Projekt(), ziel)
-    print("Erstellt:", os.path.normpath(ziel))
+    ordner = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vorlagen")
+    os.makedirs(ordner, exist_ok=True)
+    for art, name in (("stiko", "Kontrollblatt_leer.pdf"), ("termin", "Terminblatt_leer.pdf")):
+        pr = Projekt()
+        pr.art = art
+        ziel = os.path.join(ordner, name)
+        export_formular(pr, ziel)
+        print("Erstellt:", os.path.normpath(ziel))

@@ -17,12 +17,12 @@ from reportlab.platypus import (BaseDocTemplate, Flowable, Frame, KeepTogether, 
                                 Paragraph, Spacer, Table, TableStyle)
 
 from . import pdf_export as px
-from .karten import ZETTEL2_CODE, ZETTEL_CODE
+from .karten import TERMIN2_CODE, TERMIN_CODE, ZETTEL2_CODE, ZETTEL_CODE
 from .model import Projekt
 from .pdf_export import (FILL, GOLD, GREY, LINE, MARGIN_BOTTOM, MARGIN_X, NAVY, PAGE_H, PAGE_W, STATUS_TEXT,
                          DecisionRow, SectionHeading, _esc, _kopf, _NumberedCanvas, _setup_fonts,
                          _style, _truncate, _unterschrift)
-from .resources import FIRMA, HINWEIS_TEXT_BASIS, KORREKTUR_MAIL, asset
+from .resources import FIRMA, KORREKTUR_MAIL, art_texte, asset
 
 ZEILE = 6.6 * mm
 QR_GROESSE = 21 * mm
@@ -89,40 +89,43 @@ def _hinweis_mail(width):
 
 def _blatt1(projekt: Projekt, width):
     f = projekt.form
+    t = art_texte(projekt.art)
+    termin = not t["freigabe"]  # Baustellentermin: keine Freigabe -> mehr Platz für Notizen
     logo = RLImage(asset("logo.png"), width=60 * mm, height=18 * mm)
     logo.hAlign = "CENTER"
     story = [logo, Spacer(1, 2.5 * mm),
-             Paragraph("STICHPROBENHAFTE KONTROLLE", _style(14, True, NAVY, 1, 17)),
-             Paragraph("Protokoll vor Ort – Kontrolle der Bauausführung gemäß § 68 Abs. 3 BauO NRW",
-                       _style(8, color=GREY, align=1)),
+             Paragraph(t["titel"], _style(14, True, NAVY, 1, 17)),
+             Paragraph(t["unter_blatt"], _style(8, color=GREY, align=1)),
              Spacer(1, 3 * mm)]
-    story.append(_kopf(f, width, (("Datum", "datum"), ("Uhrzeit", "uhrzeit"))))
-    story += [Spacer(1, 2.5 * mm), SectionHeading("Kontrollierter Bauzustand / Bauteile"), _linien(3, width)]
+    story.append(_kopf(f, width, (("Datum", "datum"), ("Uhrzeit", "uhrzeit")), t["nr"]))
+    story += [Spacer(1, 2.5 * mm), SectionHeading(t["bauzustand"]), _linien(3, width)]
     story += [Spacer(1, 2.5 * mm),
-              SectionHeading("Feststellungen", "Abweichungen – Prüfung / Nachrechnung erforderlich",
+              SectionHeading(t["feststellungen"], "Abweichungen – Prüfung / Nachrechnung erforderlich",
                              STATUS_TEXT["pruefen"]),
-              _linien(4, width)]
+              _linien(7 if termin else 4, width)]
     story += [Spacer(1, 2.5 * mm),
               SectionHeading("Mängel aus statischer Sicht", "Ausbesserung erforderlich", STATUS_TEXT["mangel"]),
-              _linien(5, width)]
+              _linien(6 if termin else 5, width)]
     story += [Spacer(1, 1.2 * mm), _Ankreuzen("Fortsetzung auf Blatt 2")]
     story += [Spacer(1, 1.5 * mm), SectionHeading("Hinweise"),
-              Paragraph(_esc(HINWEIS_TEXT_BASIS), _style(7.6, align=TA_JUSTIFY, leading=9.8)),
+              Paragraph(_esc(t["hinweis_basis"]), _style(7.6, align=TA_JUSTIFY, leading=9.8)),
               Spacer(1, 1.2 * mm), _hinweis_mail(width)]
-    story.append(_unterschrift(width, f.get("ort_datum", ""), f.get("qtwp", "")))
-    story.append(KeepTogether([Spacer(1, 2.5 * mm), SectionHeading("Freigabe"), DecisionRow(""),
-                               Spacer(1, 1 * mm), _linien(1, width)]))
+    story.append(_unterschrift(width, f.get("ort_datum", ""), f.get("qtwp", ""), t["unterschrift"]))
+    if not termin:
+        story.append(KeepTogether([Spacer(1, 2.5 * mm), SectionHeading("Freigabe"), DecisionRow(""),
+                                   Spacer(1, 1 * mm), _linien(1, width)]))
     return story
 
 
 def _blatt2(projekt: Projekt, width):
     f = projekt.form
+    t = art_texte(projekt.art)
     lab = _style(8.5, bold=True, color=NAVY)
     val = _style(9.5)
     L = 26 * mm
     V = (width - 3 * L) / 3
     kopf = Table([[Paragraph("Projekt-Nr.", lab), Paragraph(_esc(f.get("projekt_nr", "")), val),
-                   Paragraph("Kontroll-Nr.", lab), Paragraph(_esc(f.get("kontroll_nr", "")), val),
+                   Paragraph(t["nr"], lab), Paragraph(_esc(f.get("kontroll_nr", "")), val),
                    Paragraph("Datum", lab), Paragraph(_esc(f.get("datum", "")), val)]],
                  colWidths=[L, V, L, V, L, V])
     kopf.setStyle(TableStyle([
@@ -134,7 +137,7 @@ def _blatt2(projekt: Projekt, width):
     ]))
     story = [kopf]
     story += [Spacer(1, 3 * mm),
-              SectionHeading("Feststellungen (Fortsetzung)", "Abweichungen – Prüfung / Nachrechnung erforderlich",
+              SectionHeading(t["feststellungen"] + " (Fortsetzung)", "Abweichungen – Prüfung / Nachrechnung erforderlich",
                              STATUS_TEXT["pruefen"]),
               _linien(10, width)]
     story += [Spacer(1, 3 * mm),
@@ -154,6 +157,8 @@ def _skizze(width, hoehe):
 
 def _kopf_blatt2(projekt: Projekt):
     f = projekt.form
+    t = art_texte(projekt.art)
+    code = ZETTEL2_CODE if t["freigabe"] else TERMIN2_CODE
     logo = asset("logo.png")
 
     def draw(c, _doc):
@@ -163,10 +168,10 @@ def _kopf_blatt2(projekt: Projekt):
         x = PAGE_W - MARGIN_X - QR_GROESSE - 3 * mm
         c.setFillColor(NAVY)
         c.setFont(px.BOLD, 9.5)
-        c.drawRightString(x, PAGE_H - 11 * mm, "Stichprobenhafte Kontrolle")
+        c.drawRightString(x, PAGE_H - 11 * mm, t["name"])
         c.setFont(px.FONT, 7.5)
         c.setFillColor(GREY)
-        c.drawRightString(x, PAGE_H - 15 * mm, "Protokoll vor Ort – Blatt 2 (Fortsetzung)")
+        c.drawRightString(x, PAGE_H - 15 * mm, ("Protokoll" if t["freigabe"] else "Notizen") + " vor Ort – Blatt 2 (Fortsetzung)")
         if f.get("bauvorhaben"):
             c.drawRightString(x, PAGE_H - 18.5 * mm,
                               _truncate(f["bauvorhaben"].replace("\n", ", "), px.FONT, 7.5, 90 * mm))
@@ -174,23 +179,25 @@ def _kopf_blatt2(projekt: Projekt):
         c.setLineWidth(0.8)
         c.line(MARGIN_X, PAGE_H - 29 * mm, PAGE_W - MARGIN_X, PAGE_H - 29 * mm)
         c.restoreState()
-        _qr(c, ZETTEL2_CODE, "IK_StiKo · Blatt 2")
+        _qr(c, code, "IK_StiKo · Blatt 2")
 
     return draw
 
 
 def export_formular(projekt: Projekt, out_path: str) -> int:
-    """Kontrollblatt (2 Seiten) mit eingedruckten Angaben aus dem Formular. Rückgabe: Seitenzahl."""
+    """Kontroll- bzw. Terminblatt (2 Seiten) mit eingedruckten Angaben aus dem Formular. Rückgabe: Seitenzahl."""
     _setup_fonts()
+    t = art_texte(projekt.art)
+    code1 = ZETTEL_CODE if t["freigabe"] else TERMIN_CODE
     width = PAGE_W - 2 * MARGIN_X
     doc = BaseDocTemplate(out_path, pagesize=A4, leftMargin=MARGIN_X, rightMargin=MARGIN_X,
-                          topMargin=10 * mm, bottomMargin=MARGIN_BOTTOM, title="Stichprobenhafte Kontrolle – Kontrollblatt",
+                          topMargin=10 * mm, bottomMargin=MARGIN_BOTTOM, title=f"{t['name']} – {t['blatt']}",
                           author=FIRMA, creator="IK_StiKo")
     oben2 = 32 * mm
     f1 = Frame(MARGIN_X, MARGIN_BOTTOM, width, PAGE_H - 10 * mm - MARGIN_BOTTOM, 0, 0, 0, 0, id="b1")
     f2 = Frame(MARGIN_X, MARGIN_BOTTOM, width, PAGE_H - oben2 - MARGIN_BOTTOM, 0, 0, 0, 0, id="b2")
     doc.addPageTemplates([
-        PageTemplate("blatt1", [f1], onPage=lambda c, d: _qr(c, ZETTEL_CODE, "IK_StiKo · Blatt 1")),
+        PageTemplate("blatt1", [f1], onPage=lambda c, d: _qr(c, code1, "IK_StiKo · Blatt 1")),
         PageTemplate("blatt2", [f2], onPage=_kopf_blatt2(projekt)),
     ])
     story = _blatt1(projekt, width) + [NextPageTemplate("blatt2"), PageBreak()] + _blatt2(projekt, width)

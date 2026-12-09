@@ -27,7 +27,7 @@ from reportlab.platypus import (BaseDocTemplate, Flowable, Frame, Image as RLIma
 
 from . import pano as pano_mod
 from .model import FREIGABE_OPTIONEN, STATUS, Projekt, load_image
-from .resources import ENTSCHEIDUNG, FIRMA, FUSSZEILE, HINWEIS_TEXT, asset
+from .resources import ENTSCHEIDUNG, FIRMA, FUSSZEILE, art_texte, asset
 
 NAVY = colors.HexColor("#1A2B47")
 GOLD = colors.HexColor("#C8990A")
@@ -238,7 +238,7 @@ def _header(projekt: Projekt, titel: str, datum_key: str):
         if f.get("projekt_nr"):
             teile.append(f"Projekt-Nr. {f['projekt_nr']}")
         if f.get("kontroll_nr"):
-            teile.append(f"Kontroll-Nr. {f['kontroll_nr']}")
+            teile.append(f"{art_texte(projekt.art)['nr']} {f['kontroll_nr']}")
         if f.get(datum_key):
             teile.append(f[datum_key])
         c.setFont(FONT, 7.5)
@@ -348,6 +348,11 @@ class DecisionRow(Flowable):
             x += s + 2.2 * mm + pdfmetrics.stringWidth(text, font, 10.5) + 14 * mm
 
 
+LEGENDE = {"mangel": "Mangel aus statischer Sicht – Ausbesserung erforderlich",
+           "pruefen": "Abweichung – Prüfung / Nachrechnung erforderlich",
+           "behoben": "vor Ort behoben", "ok": "in Ordnung"}
+
+
 class Legend(Flowable):
     """Erklärung der Farbkennzeichnung (Schrift wird bei Bedarf kleiner, damit es in eine Zeile passt)."""
 
@@ -366,7 +371,8 @@ class Legend(Flowable):
 
         def breite(fs, gap):
             return (pdfmetrics.stringWidth(t, BOLD, fs) + 3 * mm
-                    + sum(4.2 * mm + pdfmetrics.stringWidth(STATUS[k][0], FONT, fs) for k in keys) + 2 * gap)
+                    + sum(4.2 * mm + pdfmetrics.stringWidth(LEGENDE.get(k, STATUS[k][0]), FONT, fs) for k in keys)
+                    + max(len(keys) - 1, 0) * gap)
         fs, gap = 8.2, 5 * mm
         while breite(fs, gap) > self.aw and gap > 2.5 * mm:
             gap -= 0.5 * mm
@@ -381,8 +387,8 @@ class Legend(Flowable):
             c.rect(x, 1 * mm, 3 * mm, 3 * mm, fill=1, stroke=0)
             c.setFillColor(TEXT)
             c.setFont(FONT, fs)
-            c.drawString(x + 4.2 * mm, 1.3 * mm, STATUS[key][0])
-            x += 4.2 * mm + pdfmetrics.stringWidth(STATUS[key][0], FONT, fs) + gap
+            c.drawString(x + 4.2 * mm, 1.3 * mm, LEGENDE.get(key, STATUS[key][0]))
+            x += 4.2 * mm + pdfmetrics.stringWidth(LEGENDE.get(key, STATUS[key][0]), FONT, fs) + gap
 
 
 class FullImagePage(Flowable):
@@ -584,7 +590,7 @@ def _logo_titel(titel, untertitel):
             Spacer(1, 4 * mm)]
 
 
-def _kopf(f, width, letzte_zeile):
+def _kopf(f, width, letzte_zeile, nr_label="Kontroll-Nr."):
     st_lab = _style(8.5, bold=True, color=NAVY)
     st_val = _style(9.5)
     L = 32 * mm
@@ -593,7 +599,7 @@ def _kopf(f, width, letzte_zeile):
     Lb = lambda s: Paragraph(s, st_lab)
     (l1, k1), (l2, k2) = letzte_zeile
     data = [
-        [Lb("Projekt-Nr."), P("projekt_nr"), Lb("Kontroll-Nr."), P("kontroll_nr")],
+        [Lb("Projekt-Nr."), P("projekt_nr"), Lb(nr_label), P("kontroll_nr")],
         [Lb("Bauvorhaben"), P("bauvorhaben"), "", ""],
         [Lb("Bauherrschaft"), P("bauherrschaft"), "", ""],
         [Lb("Ausführende Firma"), P("firma"), "", ""],
@@ -632,18 +638,19 @@ def _unterschrift(width, links, rechts, rechts_label="qTWP / Berechtigte Person"
 
 def _seite1(projekt: Projekt, width, anlagen: str):
     f = projekt.form
-    story = _logo_titel("STICHPROBENHAFTE KONTROLLE", "Kontrolle der Bauausführung gemäß § 68 Abs. 3 BauO NRW")
-    story.append(_kopf(f, width, (("Datum", "datum"), ("Uhrzeit", "uhrzeit"))))
+    t = art_texte(projekt.art)
+    story = _logo_titel(t["titel"], t["unter"])
+    story.append(_kopf(f, width, (("Datum", "datum"), ("Uhrzeit", "uhrzeit")), t["nr"]))
     befunde = projekt.befunde()
 
-    story += [Spacer(1, 3 * mm), SectionHeading("Kontrollierter Bauzustand / Bauteile"),
+    story += [Spacer(1, 3 * mm), SectionHeading(t["bauzustand"]),
               _boxed(_text_rows(f.get("bauzustand")), width)]
 
     rows = _text_rows(f.get("feststellungen"))
     gelb = _befund_rows(befunde, ("pruefen",), "Abweichungen – Prüfung / Nachrechnung erforderlich:")
     if rows and gelb:
         rows.append(Spacer(1, 1.5 * mm))
-    story += [Spacer(1, 3 * mm), SectionHeading("Feststellungen"), _boxed(rows + gelb, width)]
+    story += [Spacer(1, 3 * mm), SectionHeading(t["feststellungen"]), _boxed(rows + gelb, width)]
 
     rows = _text_rows(f.get("beanstandungen"))
     rot = _befund_rows(befunde, ("mangel", "behoben"), None)
@@ -652,7 +659,7 @@ def _seite1(projekt: Projekt, width, anlagen: str):
     story += [Spacer(1, 3 * mm), SectionHeading("Mängel aus statischer Sicht"), _boxed(rows + rot, width)]
 
     story += [Spacer(1, 3 * mm), SectionHeading("Hinweise"),
-              Paragraph(_esc(HINWEIS_TEXT), _style(8.2, color=TEXT, align=TA_JUSTIFY, leading=10.8))]
+              Paragraph(_esc(t["hinweis"]), _style(8.2, color=TEXT, align=TA_JUSTIFY, leading=10.8))]
     if anlagen:
         story += [Spacer(1, 1.5 * mm), Paragraph(f"<b>Anlagen:</b> {escape(anlagen)}", _style(8.2, color=NAVY))]
     genutzt = [k for k in ("mangel", "pruefen", "behoben", "ok")
@@ -660,7 +667,9 @@ def _seite1(projekt: Projekt, width, anlagen: str):
     if genutzt:
         story += [Spacer(1, 1 * mm), Legend(genutzt)]
 
-    story.append(_unterschrift(width, f.get("ort_datum", ""), f.get("qtwp", "")))
+    story.append(_unterschrift(width, f.get("ort_datum", ""), f.get("qtwp", ""), t["unterschrift"]))
+    if not t["freigabe"]:  # Baustellentermin: nur Notizen, keine Freigabe
+        return story
 
     # Freigabe: erteilt (+ Freitext) oder nicht erteilt (+ Standardtext); nachträgliche Freigabe = eigenes PDF
     entscheidung = f.get("entscheidung", "")
@@ -858,7 +867,7 @@ def export_pdf(projekt: Projekt, out_path: str, per_page: int = 4, max_mb: float
         return s
 
     f = projekt.form
-    titel = "Stichprobenhafte Kontrolle  " + " ".join(x for x in (f.get("projekt_nr"), f.get("kontroll_nr")) if x)
+    titel = art_texte(projekt.art)["name"] + "  " + " ".join(x for x in (f.get("projekt_nr"), f.get("kontroll_nr")) if x)
     return _build(out_path, projekt, titel.strip(), "datum", story, imgs, max_mb, progress)
 
 

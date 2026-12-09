@@ -1,6 +1,25 @@
-# IK_StiKo 0.0.8
+# IK_StiKo 0.0.9
 
 Programm für die Dokumentation der **stichprobenhaften Kontrolle** (§ 68 Abs. 3 BauO NRW) und der anschließenden **Freigabe**.
+
+
+## Zwei Arten: Stichprobenhafte Kontrolle oder allgemeiner Baustellentermin
+
+Beim Anlegen („＋ Neu…“ im Programm bzw. die zwei Knöpfe oben in der Handy-App) wird gewählt:
+
+| | Stichprobenhafte Kontrolle | Allgemeiner Baustellentermin |
+|---|---|---|
+| Deckblatt | „Stichprobenhafte Kontrolle“, § 68 Abs. 3 BauO NRW | „Baustellentermin“ – Notizen |
+| Nummer | Kontroll-Nr. (K01 …) | Termin-Nr. (T01 …) |
+| Abschnitte | Kontrollierter Bauzustand, Feststellungen, Mängel aus statischer Sicht | Anlass / Besprochene Bauteile, Notizen / Feststellungen, Mängel aus statischer Sicht |
+| Hinweise | Text zur stichprobenhaften Kontrolle | Hinweis: Notizen, keine Abnahme, keine Bauleitung |
+| Freigabe | ja (Deckblatt + Schritt 4) | nein (Schritt 4 ausgeblendet) |
+| Formblatt | `vorlagen/Kontrollblatt_leer.pdf` | `vorlagen/Terminblatt_leer.pdf` |
+| PDF-Name | `Kontrolle_…` | `Baustellentermin_…` |
+
+Mangel / Prüfen / Behoben / Doku, Fotos, Sprache und 360° funktionieren bei beiden gleich. Die Art lässt sich auf
+Seite 1 jederzeit umstellen. Das Handy-Paket bringt die Art mit (ZIP `StiKo_…` bzw. `Termin_…`); in eine leere Datei
+eingelesen, wird sie übernommen. Beide Formblätter haben QR-Codes und werden beim Einlesen automatisch erkannt.
 
 ## Zwei PDFs
 
@@ -94,7 +113,7 @@ Zeile `const CACHE = "ikstiko-v…"` hochgezählt (mache ich bei jeder Änderung
 
 ## Kontrollblatt für die Baustelle (mit QR-Code)
 
-**Seitenleiste → „Kontrollblatt drucken…“** erzeugt das Blatt als PDF mit den Angaben aus Schritt 1 (Projekt-Nr.,
+**Seitenleiste → „Formblatt drucken…“** erzeugt das Kontroll- bzw. Terminblatt (je nach Art) als PDF mit den Angaben aus Schritt 1 (Projekt-Nr.,
 Kontroll-Nr., Bauvorhaben, Bauherrschaft, Firma, qTWP) – z. B. direkt nach dem Access-Import. Ein leeres Blatt liegt
 als `vorlagen/Kontrollblatt_leer.pdf` bei (wird beim Bauen der EXE neu erzeugt).
 
@@ -136,6 +155,20 @@ im Programm bekommen ebenfalls Befund-Nummern; „Befunde neu nummerieren“ ver
    cuDNN 9 für CUDA 12), wird die Grafikkarte genutzt, sonst der Prozessor (langsamer, aber gleiches Ergebnis).
 
 Zum Ausprobieren ohne Programm: `tools\sprachtest.bat` (zeigt eine Zeitleiste Foto / Sprache).
+
+### Spracherkennung auf der Grafikkarte
+
+`cuda_laden.bat` lädt die NVIDIA-Bibliotheken (cuBLAS 12, cuDNN 9, NVRTC; ca. 1,8 GB, ohne Admin) in einen Ordner
+`cuda`. IK_StiKo sucht ihn in dieser Reihenfolge:
+1. Ordner aus den Einstellungen („Grafikkarten-Dateien“),
+2. `cuda` neben der EXE,
+3. `cuda` neben dem Modellordner – z. B. `D:\08 Programme\cuda` bei `D:\08 Programme\whisper-large-v3-turbo`,
+4. `%LOCALAPPDATA%\IK_Modelle\cuda`.
+
+Modell und Grafikkarten-Dateien können also an einer gemeinsamen Stelle liegen und von mehreren Programmen genutzt
+werden. Voraussetzung auf dem Rechner: aktueller NVIDIA-Treiber. Unter Einstellungen → „Spracherkennung testen“
+steht dann „Rechenwerk: Grafikkarte“; sonst wird der Grund angezeigt und über den Prozessor gerechnet. Die Grafikkarte
+wird nur genutzt, wenn der Ordner vollständig ist (fehlt cuDNN, bräche die Umwandlung sonst mittendrin ab).
 
 ## Ablauf
 
@@ -235,9 +268,10 @@ je Feld (`Projekt-Nr: 2026-148`). UTF-8 und ANSI werden gelesen.
 | `stiko_doku/karten.py` | QR-Erkennung Kontrollblatt, Befund-Nummern |
 | `stiko_doku/formular.py` | Kontrollblatt für die Baustelle (Blatt 1 + 2) |
 | `stiko_doku/sprache.py` | Sprachmemo → Text (lokal), Zuordnung über die Uhrzeit |
-| `tools/kontrollblatt_erstellen.py` | erzeugt `vorlagen/Kontrollblatt_leer.pdf` |
+| `tools/kontrollblatt_erstellen.py` | erzeugt `vorlagen/Kontrollblatt_leer.pdf` und `vorlagen/Terminblatt_leer.pdf` |
 | `modell_laden.bat`, `tools/modell_laden.py` | lädt das Sprachmodell |
 | `tools/sprachtest.bat` | Test der Spracherkennung ohne Programm |
+| `cuda_laden.bat` | Grafikkarten-Dateien für die Spracherkennung laden (Ordner `cuda`) |
 | `webapp/` | Handy-App (index.html, sw.js, manifest.json, Symbole) – auf GitHub Pages hochladen |
 | `webapp_lokal_testen.bat` | Handy-App am PC im Browser testen |
 | `vorlagen/` | leeres Kontrollblatt (PDF) mit QR-Codes |

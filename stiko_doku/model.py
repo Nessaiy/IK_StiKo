@@ -118,6 +118,7 @@ class Photo:
 
 @dataclass
 class Projekt:
+    art: str = "stiko"  # "stiko" = stichprobenhafte Kontrolle, "termin" = allgemeiner Baustellentermin
     form: dict = field(default_factory=lambda: {k: "" for k in FORM_FIELDS})
     fg_per: list = field(default_factory=list)
     zettel: Photo | None = None
@@ -152,6 +153,7 @@ class Projekt:
         d = {
             "programm": "IK_StiKo",
             "format": 3,
+            "art": self.art,
             "form": self.form,
             "fg_per": self.fg_per,
             "zettel": rel(self.zettel) if self.zettel else None,
@@ -198,6 +200,7 @@ class Projekt:
         pr = cls()
         pr.form.update({k: v for k, v in (d.get("form") or {}).items() if k in FORM_FIELDS})
         pr.fg_per = [x for x in d.get("fg_per", []) if x in FREIGABE_OPTIONEN]
+        pr.art = d.get("art") if d.get("art") in ("stiko", "termin") else "stiko"
         pr.zettel = mk(d.get("zettel"))
         pr.zettel2 = mk(d.get("zettel2"))
         pr.photos = [p for p in (mk(x) for x in d.get("photos", [])) if p]
@@ -512,4 +515,5 @@ def lese_handy(json_pfad: str) -> dict:
             audio[norm(e["datei"])] = dt.datetime.fromisoformat(e["start"])
         except (KeyError, ValueError):
             pass
-    return {"form": form, "fotos": fotos, "audio": audio}
+    art = d.get("art") if d.get("art") in ("stiko", "termin") else ""
+    return {"form": form, "fotos": fotos, "audio": audio, "art": art}

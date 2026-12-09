@@ -100,6 +100,13 @@
   #wahl button.neu { grid-column: 1 / -1; background:#1E4A22; font-size:15px; }
   #wahl button.abbr { grid-column: 1 / -1; background:#2A3B57; font-size:15px; }
 
+  .artwahl { display:flex; gap:8px; margin: 2px 0 12px; }
+  .artwahl button { flex:1; padding:12px 6px; font-size:15px; font-weight:700; color:#5A6A88;
+    background:#fff; border:2px solid #C9D3E3; border-radius:12px; line-height:1.2; }
+  .artwahl button.an { color:#fff; background:#1A2B47; border-color:#C8A24A; }
+  .artwahl button small { display:block; font-size:11px; font-weight:500; opacity:.8; margin-top:2px; }
+  .eintrag .art { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; background:#34486B;
+    color:#fff; margin-right:6px; vertical-align:1px; }
   details.einst summary { font-weight:700; cursor:pointer; padding:2px 0; }
   details.einst[open] summary { margin-bottom:8px; }
 
@@ -117,17 +124,21 @@
 <!-- ================= Übersicht ================= -->
 <div id="start">
   <div class="logo"><img src="logo.png" alt="Ingenieurbüro Kuhlmann"></div>
-  <h2>Neue Kontrolle</h2>
+  <h2>Neu anlegen</h2>
   <div class="karte">
+    <div class="artwahl" id="artwahl">
+      <button data-art="stiko">Stichprobenhafte Kontrolle<small>§ 68 Abs. 3 BauO NRW</small></button>
+      <button data-art="termin">Allgemeiner Baustellentermin<small>nur Notizen</small></button>
+    </div>
     <div class="zeile2">
       <div><label for="f-proj">Projekt-Nr.</label><input id="f-proj" class="feld" inputmode="text" autocomplete="off"></div>
-      <div><label for="f-kontr">Kontroll-Nr.</label><input id="f-kontr" class="feld" placeholder="K01" autocomplete="off"></div>
+      <div><label for="f-kontr" id="l-kontr">Kontroll-Nr.</label><input id="f-kontr" class="feld" placeholder="K01" autocomplete="off"></div>
     </div>
     <label for="f-bv">Bauvorhaben (optional)</label>
     <input id="f-bv" class="feld" autocomplete="off">
     <button class="primaer" id="neu-btn">▶ Kontrolle starten</button>
   </div>
-  <h2>Gespeicherte Kontrollen</h2>
+  <h2>Gespeichert</h2>
   <div class="liste" id="liste"></div>
   <div class="hinweis" id="speicher"></div>
   <details class="karte einst"><summary>Einstellungen</summary>
@@ -138,9 +149,9 @@
   </details>
   <div class="hinweis"><b>Ablauf:</b> Modus wählen → Foto → <b>danach</b> sprechen. Ton nur, solange 🎙 rot ist
     (Start/Stopp unten rechts). Was nach einem Foto gesagt wird, gehört zu diesem Foto, bis das nächste gemacht wird.
-    Allgemeines: Kontrollblatt fotografieren, dann sprechen.</div>
+    Allgemeines: Kontroll- bzw. Terminblatt fotografieren, dann sprechen.</div>
   <div class="hinweis">
-    Fotos und Ton bleiben auf diesem iPhone, bis Sie eine Kontrolle per E-Mail oder „Teilen“ weitergeben. Nach dem Teilen kann die Kontrolle hier gelöscht werden.<br>
+    Fotos und Ton bleiben auf diesem iPhone, bis Sie sie per E-Mail oder „Teilen“ weitergeben. Nach dem Teilen kann der Eintrag hier gelöscht werden.<br>
     <span id="version"></span>
   </div>
 </div>
@@ -178,7 +189,7 @@
 <!-- ================= Abschluss ================= -->
 <div id="ende" class="hidden">
   <div class="logo"><img src="logo.png" alt=""></div>
-  <h2>Kontrolle beendet</h2>
+  <h2 id="ende-titel">Kontrolle beendet</h2>
   <div class="karte zusammen" id="zusammen"></div>
   <button class="primaer" id="mail-btn">✉ Per E-Mail ans Büro</button>
   <button class="zweit" id="teilen-btn">⇪ Teilen in Originalgröße (Dateien, AirDrop …)</button>
@@ -189,7 +200,7 @@
     Teilen-Menü „Mail“ wählen. Über 20 MB bietet Mail automatisch „Mail Drop“ an (Link über iCloud, 30 Tage gültig).
     Im Büro die ZIP-Datei in IK_StiKo ziehen.<br><br>
     Sicherheitskopie: „Fotos zusätzlich in Fotos sichern“ legt die Bilder mit Aufnahmezeit in der Mediathek ab
-    (im Teilen-Menü „Bilder sichern“). Die Kontrolle bleibt außerdem in dieser App gespeichert, bis Sie sie löschen.</div>
+    (im Teilen-Menü „Bilder sichern“). Alles bleibt außerdem in dieser App gespeichert, bis Sie es löschen.</div>
 </div>
 
 <div id="meldung"></div>
@@ -200,7 +211,7 @@
 
 <script>
 "use strict";
-const VERSION = "IK StiKo Handy 0.0.6";
+const VERSION = "IK StiKo Handy 0.0.7";
 const $ = id => document.getElementById(id);
 const pad = (n, l = 2) => String(n).padStart(l, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -252,14 +263,15 @@ const speichereK = () => DB.put("kontrollen", S.k);
 async function zeigeListe() {
   const ks = (await DB.alle("kontrollen")).sort((a, b) => b.start.localeCompare(a.start));
   const liste = $("liste"); liste.innerHTML = "";
-  if (!ks.length) liste.innerHTML = '<div class="hinweis">Noch keine Kontrolle gespeichert.</div>';
+  if (!ks.length) liste.innerHTML = '<div class="hinweis">Noch nichts gespeichert.</div>';
   for (const k of ks) {
     const n = (await DB.schluesselVonK("fotos", k.id)).length;
     const befunde = [...new Set(Object.values(k.fotoBefunde || {}))].filter(Boolean).sort();
     const d = document.createElement("div"); d.className = "eintrag";
     d.innerHTML = `<div class="titel"></div><div class="info"></div><div class="knoepfe">
       <button class="fort">Fortsetzen</button><button class="mail">✉ Mail</button><button class="teilen">Teilen</button><button class="loeschen">🗑</button></div>`;
-    d.querySelector(".titel").textContent = [k.projekt || "ohne Projekt-Nr.", k.kontroll, k.bv].filter(Boolean).join(" · ");
+    d.querySelector(".titel").innerHTML = `<span class="art">${artVon(k).kurz}</span>`;
+    d.querySelector(".titel").append([k.projekt || "ohne Projekt-Nr.", k.kontroll, k.bv].filter(Boolean).join(" · "));
     d.querySelector(".info").innerHTML = `${anzeigeZeit(k.start)} · ${n} Foto(s)` +
       (befunde.length ? ` · ${befunde.join(", ")}` : "") + (k.exportiert ? ' · <span class="ok">geteilt ✓</span>' : "");
     d.querySelector(".fort").onclick = () => starte(k);
@@ -275,18 +287,39 @@ async function zeigeListe() {
 }
 
 async function loesche(k) {
-  const msg = k.exportiert ? "Kontrolle auf dem iPhone löschen?" :
-    "ACHTUNG: Diese Kontrolle wurde noch NICHT geteilt.\nTrotzdem endgültig löschen?";
+  const was = artVon(k).kurz;
+  const msg = k.exportiert ? `${was} auf dem iPhone löschen?` :
+    `ACHTUNG: Diese(r) ${was} wurde noch NICHT geteilt.\nTrotzdem endgültig löschen?`;
   if (!confirm(msg)) return;
   for (const s of ["fotos", "audio"]) for (const id of await DB.schluesselVonK(s, k.id)) await DB.del(s, id);
   await DB.del("kontrollen", k.id);
   zeigeListe();
 }
 
+const ARTEN = {
+  stiko:  { name: "Stichprobenhafte Kontrolle", kurz: "Kontrolle", nr: "Kontroll-Nr.", bsp: "K01", start: "▶ Kontrolle starten",
+            ende: "Kontrolle beendet", zip: "StiKo", mail: "Stichprobenhafte Kontrolle" },
+  termin: { name: "Allgemeiner Baustellentermin", kurz: "Termin", nr: "Termin-Nr.", bsp: "T01", start: "▶ Termin starten",
+            ende: "Termin beendet", zip: "Termin", mail: "Baustellentermin" },
+};
+const artVon = k => ARTEN[k && k.art] || ARTEN.stiko;
+let artNeu = "stiko";
+try { artNeu = localStorage.getItem("ikstiko_art") === "termin" ? "termin" : "stiko"; } catch (e) {}
+function zeigeArtwahl() {
+  const t = ARTEN[artNeu];
+  document.querySelectorAll("#artwahl button").forEach(b => b.classList.toggle("an", b.dataset.art === artNeu));
+  $("l-kontr").textContent = t.nr; $("f-kontr").placeholder = t.bsp; $("neu-btn").textContent = t.start;
+}
+document.querySelectorAll("#artwahl button").forEach(b => b.onclick = () => {
+  artNeu = b.dataset.art; try { localStorage.setItem("ikstiko_art", artNeu); } catch (e) {}
+  zeigeArtwahl();
+});
+zeigeArtwahl();
+
 $("neu-btn").onclick = async () => {
   const jetzt = new Date();
   const k = {
-    id: "k" + jetzt.getTime(), start: iso(jetzt), ende: "", exportiert: false,
+    id: "k" + jetzt.getTime(), art: artNeu, start: iso(jetzt), ende: "", exportiert: false,
     projekt: $("f-proj").value.trim(), kontroll: $("f-kontr").value.trim(), bv: $("f-bv").value.trim(),
     zaehler: { M: 0, P: 0, B: 0 }, letzterMangel: "", fotoNr: 0, segmente: 0, audio: [], fotoBefunde: {},
   };
@@ -298,7 +331,7 @@ $("neu-btn").onclick = async () => {
 /* ---------------- Aufnahme ---------------- */
 async function starte(k) {
   S.k = k; S.modus = ""; S.befund = ""; S.neu = null; S.aktiv = true; stoppeTon();
-  $("proj-anz").textContent = [k.projekt, k.kontroll].filter(Boolean).join(" · ") || "Kontrolle";
+  $("proj-anz").textContent = [artVon(k).kurz, k.projekt, k.kontroll].filter(Boolean).join(" · ");
   zeige("cam");
   zeigeModus();
   await ladeThumbs();
@@ -525,7 +558,7 @@ function fuegeThumb(f, neu) {
 async function zaehle() { $("anzahl").textContent = `${(await DB.schluesselVonK("fotos", S.k.id)).length} Fotos`; }
 
 $("ende-btn").onclick = async () => {
-  if (!confirm("Kontrolle beenden? (Fotos und Ton bleiben gespeichert)")) return;
+  if (!confirm(`${artVon(S.k).kurz} beenden? (Fotos und Ton bleiben gespeichert)`)) return;
   S.aktiv = false; stoppeTon(); stoppeKamera();
   S.k.ende = iso(new Date());
   await new Promise(r => setTimeout(r, 400));  // letzte Tondaten abwarten
@@ -546,13 +579,14 @@ document.addEventListener("visibilitychange", async () => {
 /* ---------------- Abschluss & Export ---------------- */
 async function zeigeEnde() {
   const k = S.k; zeige("ende");
+  $("ende-titel").textContent = artVon(k).ende;
   const fs = await DB.vonK("fotos", k.id);
   const zaehl = s => fs.filter(f => f.status === s).length;
   const bef = [...new Set(fs.map(f => f.befund).filter(Boolean))].sort();
   const dauer = k.audio.reduce((s, a) => s + (a.ende ? (new Date(a.ende) - new Date(a.start)) / 1000 : 0), 0);
   $("zusammen").innerHTML = "";
   for (const t of [
-    [k.projekt, k.kontroll, k.bv].filter(Boolean).join(" · ") || "Kontrolle",
+    [artVon(k).name, k.projekt, k.kontroll, k.bv].filter(Boolean).join(" · "),
     `${fs.length} Fotos – Mangel ${zaehl("mangel")}, Prüfen ${zaehl("pruefen")}, Behoben ${zaehl("behoben")}`,
     `Befunde: ${bef.join(", ") || "keine"}`,
     `Tonaufnahme: ${Math.floor(dauer / 60)}:${pad(Math.round(dauer % 60))} min in ${k.audio.length} Aufnahme(n)`,
@@ -624,7 +658,7 @@ async function verkleinert(blob, zeit) {
 async function baueExport(k, klein = false) {
   const fotos = (await DB.vonK("fotos", k.id)).sort((a, b) => a.nr - b.nr);
   const stuecke = (await DB.vonK("audio", k.id)).sort((a, b) => a.id.localeCompare(b.id));
-  const man = { format: "IK_StiKo-Handy", version: 1, app: VERSION, projekt_nr: k.projekt, kontroll_nr: k.kontroll,
+  const man = { format: "IK_StiKo-Handy", version: 1, app: VERSION, art: k.art || "stiko", projekt_nr: k.projekt, kontroll_nr: k.kontroll,
     bauvorhaben: k.bv, start: k.start, ende: k.ende, fotos: [], audio: [] };
   const dateien = [], zaehlTeil = {};
   for (const f of fotos) {
@@ -644,7 +678,7 @@ async function baueExport(k, klein = false) {
     man.audio.push({ datei: name, start: a.start, ende: a.ende });
   }
   dateien.unshift({ name: "stiko_handy.json", data: new TextEncoder().encode(JSON.stringify(man, null, 1)) });
-  const zname = `StiKo_${sicher(k.projekt) || "Projekt"}_${sicher(k.kontroll) || "K"}_${k.start.slice(0, 10)}${klein ? "_mail" : ""}.zip`;
+  const zname = `${artVon(k).zip}_${sicher(k.projekt) || "Projekt"}_${sicher(k.kontroll) || (k.art === "termin" ? "T" : "K")}_${k.start.slice(0, 10)}${klein ? "_mail" : ""}.zip`;
   return new File([baueZip(dateien)], zname, { type: "application/zip" });
 }
 
@@ -658,8 +692,8 @@ async function perMail(k) {
   window.__letzterExport = datei;  // für Tests
   const mb = datei.size / 1048576;
   const datum = k.start.slice(8, 10) + "." + k.start.slice(5, 7) + "." + k.start.slice(0, 4);
-  const titel = `StiKo ${k.projekt || ""} ${k.kontroll || ""} vom ${datum}`.replace(/\s+/g, " ");
-  const text = `Stichprobenhafte Kontrolle ${k.projekt || ""} / ${k.kontroll || ""} vom ${datum}` +
+  const titel = `${artVon(k).zip} ${k.projekt || ""} ${k.kontroll || ""} vom ${datum}`.replace(/\s+/g, " ");
+  const text = `${artVon(k).mail} ${k.projekt || ""} / ${k.kontroll || ""} vom ${datum}` +
     (k.bv ? ` – ${k.bv}` : "") + `\nPaket für IK_StiKo (${mb.toFixed(1)} MB): ZIP-Datei in IK_StiKo ziehen.`;
   if (!(navigator.canShare && navigator.canShare({ files: [datei] }))) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = datei.name;

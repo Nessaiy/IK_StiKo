@@ -4,7 +4,7 @@ cd /d "%~dp0"
 echo ============================================
 echo   IK_StiKo - EXE bauen
 echo ============================================
-python --version || (echo Python wurde nicht gefunden. & pause & exit /b 1)
+call "%~dp0tools\python_finden.bat" || (pause & exit /b 1)
 
 rem Laeuft das Programm noch? Dann kann die alte EXE nicht ersetzt werden.
 tasklist /FI "IMAGENAME eq IK_StiKo.exe" 2>NUL | find /I "IK_StiKo.exe" >NUL
@@ -24,28 +24,28 @@ set "EXTRA="
 
 echo.
 echo [1/5] Bibliotheken installieren (nur fuer den eigenen Benutzer, ohne Admin) ...
-python -m pip install --user --upgrade -r requirements.txt pyinstaller || goto fehler
+%PY% -m pip install --user --upgrade -r requirements.txt pyinstaller || goto fehler
 
 echo.
 echo [2/5] QR-Erkennung Kontrollblatt und Spracherkennung (optional) ...
-python -m pip install --user --upgrade zxing-cpp || python -m pip install --user --upgrade opencv-python-headless || echo   (QR-Erkennung Kontrollblatt nicht verfuegbar)
-python -m pip install --user --upgrade ctranslate2 av tokenizers huggingface_hub && python -m pip install --user --upgrade --no-deps faster-whisper && set "EXTRA=--collect-data faster_whisper --collect-binaries ctranslate2 --collect-submodules av --collect-binaries av"
+%PY% -m pip install --user --upgrade zxing-cpp || %PY% -m pip install --user --upgrade opencv-python-headless || echo   (QR-Erkennung Kontrollblatt nicht verfuegbar)
+%PY% -m pip install --user --upgrade ctranslate2 av tokenizers huggingface_hub && %PY% -m pip install --user --upgrade --no-deps faster-whisper && set "EXTRA=--collect-data faster_whisper --collect-binaries ctranslate2 --collect-submodules av --collect-binaries av"
 if not defined EXTRA echo   (Spracherkennung konnte nicht installiert werden - Programm wird ohne gebaut)
-python -m pip install --user --upgrade onnxruntime >NUL 2>&1 && set "EXTRA=%EXTRA% --hidden-import onnxruntime --collect-binaries onnxruntime"
-python -c "import zxingcpp" 2>NUL && set "EXTRA=%EXTRA% --hidden-import zxingcpp --exclude-module cv2"
+%PY% -m pip install --user --upgrade onnxruntime >NUL 2>&1 && set "EXTRA=%EXTRA% --hidden-import onnxruntime --collect-binaries onnxruntime"
+%PY% -c "import zxingcpp" 2>NUL && set "EXTRA=%EXTRA% --hidden-import zxingcpp --exclude-module cv2"
 set "EXTRA=%EXTRA% --exclude-module _pytest --exclude-module pytest --exclude-module matplotlib --exclude-module pkg_resources --exclude-module setuptools --exclude-module torch --exclude-module transformers --exclude-module tkinter"
 rem reportlab laedt die Barcode-Module (QR-Code Kontrollblatt) erst zur Laufzeit -> ausdruecklich mitnehmen
 set "EXTRA=%EXTRA% --collect-submodules reportlab.graphics.barcode"
 
 echo.
 echo [3/5] Build-Zeit und Kontrollblatt-Vorlage ...
-python tools\write_build_info.py || goto fehler
-python tools\kontrollblatt_erstellen.py || goto fehler
+%PY% tools\write_build_info.py || goto fehler
+%PY% tools\kontrollblatt_erstellen.py || goto fehler
 
 echo.
 echo [4/5] EXE erzeugen ...
 if exist "%~dp0build" rmdir /s /q "%~dp0build" 2>NUL
-python -m PyInstaller --noconfirm --clean --windowed --name IK_StiKo ^
+%PY% -m PyInstaller --noconfirm --clean --windowed --name IK_StiKo ^
   --workpath "%WORK%\work" --specpath "%WORK%" --distpath "%LOCALDIST%" ^
   --icon "%~dp0assets\icon.ico" --add-data "%~dp0assets;assets" ^
   --collect-all pillow_heif %EXTRA% "%~dp0run.py" || goto fehler
