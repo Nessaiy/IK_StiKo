@@ -1,9 +1,9 @@
 // Offline-Betrieb: App-Dateien werden zwischengespeichert. Neue Version -> CACHE hochzählen.
-const CACHE = "ikstiko-v7";
+const CACHE = "ikstiko-v9";
 const DATEIEN = ["./", "index.html", "manifest.json", "logo.png", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: "reload" })))));
   self.skipWaiting();
 });
 self.addEventListener("activate", e => {
@@ -14,8 +14,8 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   if (e.request.mode === "navigate") {
     // Seite: erst Netz (für Updates), ohne Netz aus dem Zwischenspeicher
-    e.respondWith(fetch(e.request).then(r => {
-      const kopie = r.clone(); caches.open(CACHE).then(c => c.put("index.html", kopie)); return r;
+    e.respondWith(fetch(e.request.url, { cache: "no-cache" }).then(r => {
+      if (r.ok) { const kopie = r.clone(); caches.open(CACHE).then(c => c.put("index.html", kopie)); } return r;
     }).catch(() => caches.match("index.html")));
     return;
   }

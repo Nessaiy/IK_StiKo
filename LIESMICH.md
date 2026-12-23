@@ -1,4 +1,4 @@
-# IK_StiKo 0.0.9
+# IK_StiKo 0.0.10
 
 Programm für die Dokumentation der **stichprobenhaften Kontrolle** (§ 68 Abs. 3 BauO NRW) und der anschließenden **Freigabe**.
 
@@ -39,11 +39,14 @@ eingelesen, wird sie übernommen. Beide Formblätter haben QR-Codes und werden b
 | 1 | Freigabe: Projektdaten, Tabelle „Punkte aus der Kontrolle“ (gelb/rot) mit Erledigung, Art der Freigabe, Unterschrift |
 | danach | Bezugsbilder aus der Kontrolle (optional), Nachweisfotos (WhatsApp, E-Mail …) |
 
-## Handy-App (IK StiKo Handy)
+## Handy-App (IK StiKo Handy 0.0.9)
+
+Das Paket der Handy-App wird in ProVer eingelesen. Die ältere Einzelfassung von IK_StiKo liest es weiterhin.
 
 Web-App für das iPhone im Ordner `webapp` – ohne App Store und ohne Apple-Entwicklerkonto.
 
-**Auf der Baustelle:** App öffnen → Projekt-Nr. / Kontroll-Nr. → „Kontrolle starten“.
+**Auf der Baustelle:** App öffnen → Projekt-Nr. aus ProVer eintragen → „Kontrolle starten“. Die Kontroll-Nr. kann leer bleiben, dann vergibt ProVer die nächste.
+Eine vergessene oder falsche Projekt-Nr. lässt sich später mit ✎ ändern, vor dem Weitergeben fragt die App danach.
 Ton wird **nur auf Knopfdruck** aufgenommen: 🎙 unten rechts = Start, nochmal = Stopp (rot = Aufnahme läuft, oben
 läuft die Zeit mit). Das Mikrofon ist nur während der Aufnahme geöffnet. Jede Aufnahme von Start bis Stopp wird eine
 eigene Datei mit genauer Startzeit; IK_StiKo ordnet jede Datei über diese Zeit den Fotos zu.
@@ -58,6 +61,8 @@ Vor dem Foto mit dem Daumen den Modus wählen – er bleibt, bis ein anderer gew
 
 Eine neue Nummer wird erst mit dem ersten Foto vergeben – versehentliches Tippen zählt nicht.
 Mehrere Fotos derselben Stelle (M1.1, M1.2 …) gelten als ein Befund; im Bericht steht M1 mit allen Texten.
+**Zoom:** Knöpfe 0,5× / 1× / 2× / 5× unten im Kamerabild oder mit zwei Fingern. 0,5× gibt es nur bei iPhones mit
+Ultraweitwinkel; kann das Gerät keinen Zoom, fehlen die Knöpfe. Jede neue Kontrolle beginnt mit 1×.
 Der Rahmen um das Kamerabild zeigt den aktuellen Modus, darunter steht die nächste Bildnummer. Auf ein Vorschaubild tippen = Foto löschen.
 
 **Sprechen: erst Foto, dann sprechen.** Was nach einem Foto gesagt wird, gehört zu genau diesem Foto (z. B. M1.2),
@@ -70,6 +75,7 @@ beginnt (ununterbrochenes Weitersprechen bleibt beim Foto).
   der Akku leer, ist höchstens das letzte Tonstück weg; die Kontrolle steht weiter in der Liste („Fortsetzen“ / „Teilen“).
 - Nach „Ende“: „Fotos zusätzlich in Fotos sichern“ → im Teilen-Menü „Bilder sichern“ legt Kopien in der Mediathek ab.
   Die Fotos tragen die Aufnahmezeit (EXIF), IK_StiKo kann sie also auch einzeln richtig einordnen.
+- Ist der Speicher voll, meldet die App sofort, dass ein Foto oder der Ton nicht gespeichert wurde.
 - Kontrollen werden nie automatisch gelöscht. Achtung: Wird die App vom Home-Bildschirm entfernt oder in den
   iPhone-Einstellungen „Verlauf und Websitedaten löschen“ gewählt, sind nicht geteilte Kontrollen weg.
 - Notfall ohne App: normale Kamera-App + Sprachmemos-App. IK_StiKo liest beides (Zeit aus EXIF bzw. aus der Aufnahme),
@@ -78,13 +84,14 @@ beginnt (ununterbrochenes Weitersprechen bleibt beim Foto).
   eine andere App unterbricht den Ton; lief die Aufnahme, geht sie beim Zurückkehren automatisch als neue Datei weiter.
 „Ende“ → **„Per E-Mail ans Büro“**: Die App packt eine ZIP-Datei mit verkleinerten Fotos (lange Seite 2200 px,
 reicht für den Bericht; Aufnahmezeit bleibt erhalten) plus Tonaufnahmen und öffnet das Teilen-Menü → „Mail“.
-Betreff und Text sind vorbereitet. Die Büro-Adresse wird einmal unter „Einstellungen“ auf der Startseite eingetragen
+Betreff und Text sind vorbereitet, die Projekt-Nr. steht als `[6500]` im Betreff, daran erkennt der Posteingang von ProVer das Projekt.
+Dauert das Packen lange, erscheint „Paket ist fertig“ → „Jetzt senden“. Die Büro-Adresse wird einmal unter „Einstellungen“ auf der Startseite eingetragen
 (nur auf dem iPhone gespeichert, nicht im Programmcode) und beim Versand in die Zwischenablage kopiert → in Mail bei
 „An“ einsetzen. Ist die Datei größer als das Mail-Limit (meist 20 MB), bietet Mail automatisch **Mail Drop** an
 (Download-Link über iCloud, 30 Tage gültig; setzt eine Anmeldung bei iCloud auf dem iPhone voraus).
 „Teilen in Originalgröße“ gibt die Fotos in voller Auflösung weiter (z. B. in die Dateien-App oder per AirDrop).
 
-**Im Büro:** Die ZIP-Datei in IK_StiKo ziehen. Sie wird neben sich entpackt; Farben, Befund-Nummern, Aufnahmezeiten
+**Im Büro:** ZIP-Datei speichern, dann in ProVer „StiKo“ → Reiter „Alle Kontrollen“ → „Handy-Paket einlesen …“. ProVer legt die Kontrolle beim Projekt an; Farben, Befund-Nummern, Aufnahmezeiten
 und die Tonaufnahme (mit exakter Startzeit) werden übernommen, Projekt-Nr. / Kontroll-Nr. / Bauvorhaben ebenfalls.
 
 **Daten:** Fotos und Ton bleiben auf dem iPhone, bis sie geteilt werden. Nach dem Teilen kann die Kontrolle in der App

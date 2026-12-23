@@ -443,25 +443,26 @@ class PhotoPage(Flowable):
         cw = (self.aw - gap_x * (cols - 1)) / cols
         ch = (top - gap_y * (rows - 1)) / rows
         cap_h = 20 * mm if self.per_page < 6 else 16 * mm
+        groessen = [_fit(*img.size, cw, ch - cap_h) for _p, _l, img in self.items]
         for i, (photo, label, img) in enumerate(self.items):
             col, row = i % cols, i // cols
             x0 = col * (cw + gap_x)
             y_top = top - row * (ch + gap_y)
-            w, h = _fit(*img.size, cw, ch - cap_h)
-            x = x0 + (cw - w) / 2
-            y = y_top - h
+            w, h = groessen[i]
+            # Fotos linksbündig, Beschriftung immer über die ganze Spalte und je Reihe auf gleicher Höhe, ob hochkant oder quer
+            x, y = x0, y_top - max(g[1] for g in groessen[row * cols:(row + 1) * cols])
             _draw_img(c, img, x, y, w, h)
             _frame_and_badge(c, photo, x, y, w, h)
             ty = y - 5 * mm
             c.setFont(BOLD, 9)
             c.setFillColor(_label_color(photo))
-            c.drawString(x, ty, label)
+            c.drawString(x0, ty, label)
             c.setFont(FONT, 8)
             c.setFillColor(GREY)
-            c.drawString(x + pdfmetrics.stringWidth(label, BOLD, 9) + 2.5 * mm, ty, photo.label_zeit())
-            p, ph = _fit_paragraph(photo.text, w, cap_h - 7 * mm)
+            c.drawString(x0 + pdfmetrics.stringWidth(label, BOLD, 9) + 2.5 * mm, ty, photo.label_zeit())
+            p, ph = _fit_paragraph(photo.text, cw, cap_h - 7 * mm)
             if p:
-                p.drawOn(c, x, ty - 1.6 * mm - ph)
+                p.drawOn(c, x0, ty - 1.6 * mm - ph)
 
 
 class PanoPage(Flowable):

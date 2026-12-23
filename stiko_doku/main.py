@@ -1198,9 +1198,9 @@ class MainWindow(QMainWindow):
         t = art_texte(p.art)
         lines = ["<b>Seitenaufbau</b>", f"Seite 1: Formular „{t['name']}“"]
         page = 2
-        for z, t in ((p.zettel, "Blatt 1"), (p.zettel2, "Blatt 2")):
+        for z, blatt in ((p.zettel, "Blatt 1"), (p.zettel2, "Blatt 2")):
             if z:
-                lines.append(f"Seite {page}: Foto vom Formblatt – {t} (seitengroß)")
+                lines.append(f"Seite {page}: Foto vom Formblatt – {blatt} (seitengroß)")
                 page += 1
         if p.photos:
             k = -(-len(p.photos) // n)

@@ -1,7 +1,7 @@
 import os
 import sys
 
-VERSION = "0.0.9"
+VERSION = "0.0.10"
 
 try:
     from .build_info import BUILD  # wird von build_exe.bat erzeugt

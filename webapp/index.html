@@ -7,14 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="IK StiKo">
-<meta name="theme-color" content="#1A2B47">
+<meta name="theme-color" content="#1F3A57">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>IK StiKo</title>
 <style>
-  :root { --navy:#1A2B47; --gold:#C8990A; --red:#D32F2F; --yellow:#F2C200; --green:#2E7D32; --grey:#8A9099; }
+  :root { --navy:#1F3A57; --gold:#C8990A; --red:#D32F2F; --yellow:#F2C200; --green:#2E7D32; --grey:#8A9099; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin:0; height:100%; background:#0E1626; color:#fff;
+  html, body { margin:0; height:100%; background:#10243A; color:#fff;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
   .hidden { display:none !important; }
   button { font: inherit; border:0; border-radius:12px; cursor:pointer; }
@@ -22,7 +22,7 @@
 
   /* ---------- Übersicht ---------- */
   #start { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px);
-    background:#F4F6F9; color:#1F2A3D; }
+    background:#F5F7FA; color:#1F2A3D; }
   .logo { background:#fff; border-radius:10px; padding:10px; text-align:center; }
   .logo img { width: 230px; max-width: 80%; }
   h2 { color: var(--navy); font-size: 17px; margin: 20px 0 8px; }
@@ -30,21 +30,22 @@
   label { display:block; font-size:13px; color:#55607A; margin: 8px 0 3px; }
   .feld { width:100%; padding:11px 12px; border:1px solid #C3CAD5; border-radius:10px; font-size:16px; background:#fff; }
   .zeile2 { display:flex; gap:10px; } .zeile2 > div { flex:1; }
-  .primaer { width:100%; margin-top:14px; padding:15px; background:var(--navy); color:#fff; font-weight:700; font-size:17px; }
+  .primaer { width:100%; margin-top:14px; padding:15px; background:#2F5D8A; color:#fff; font-weight:700; font-size:17px; }
   .liste .eintrag { background:#fff; border:1px solid #D8DDE5; border-radius:12px; padding:12px; margin-bottom:10px; }
   .eintrag .titel { font-weight:700; color:var(--navy); }
   .eintrag .info { font-size:13px; color:#6B7585; margin-top:3px; }
   .eintrag .knoepfe { display:flex; gap:8px; margin-top:10px; }
   .eintrag .knoepfe button { flex:1; padding:10px 6px; background:#EEF2F7; color:var(--navy); font-weight:600; font-size:14px; }
-  .eintrag .knoepfe .teilen { background: var(--navy); color:#fff; }
-  .eintrag .knoepfe .loeschen { flex:0 0 auto; padding:10px 14px; color: var(--red); }
+  .eintrag .knoepfe .mail { background:#2F5D8A; color:#fff; }
+  .eintrag .knoepfe .aendern, .eintrag .knoepfe .loeschen { flex:0 0 auto; padding:10px 12px; }
+  .eintrag .knoepfe .loeschen { color: var(--red); }
   .hinweis { font-size:12px; color:#6B7585; margin-top:14px; line-height:1.4; }
   .ok { color: var(--green); font-weight:700; }
 
   /* ---------- Aufnahme ---------- */
   #cam { position:fixed; inset:0; display:flex; flex-direction:column; background:#000; }
   #kopf { display:flex; align-items:center; gap:10px; padding: calc(env(safe-area-inset-top) + 6px) 12px 6px;
-    background:#0E1626; font-size:14px; }
+    background:#10243A; font-size:14px; }
   #rec { display:flex; align-items:center; gap:6px; font-variant-numeric: tabular-nums; }
   #rec .punkt { width:11px; height:11px; border-radius:50%; background:#555; }
   #rec.an .punkt { background:#FF3B30; animation: blink 1.2s infinite; }
@@ -56,16 +57,21 @@
   video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
   #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition: opacity .25s; }
   #aufl { position:absolute; left:8px; bottom:6px; font-size:11px; color:#aaa; text-shadow:0 0 3px #000; }
-  #modus-text { text-align:center; padding:7px 8px 4px; font-weight:700; font-size:15px; background:#0E1626; }
-  #modi { display:flex; gap:7px; padding:6px 10px; background:#0E1626; }
-  #modi button { flex:1; padding:13px 2px; font-weight:700; font-size:15px; background:#24385A; color:#fff; border:3px solid transparent; }
+  #bild { touch-action:none; }
+  #zoom { position:absolute; left:0; right:0; bottom:12px; display:flex; justify-content:center; gap:8px; pointer-events:none; }
+  #zoom button { pointer-events:auto; min-width:46px; height:46px; padding:0 8px; border-radius:23px; background:rgba(16,36,58,.62);
+    color:#fff; font-size:14px; font-weight:700; border:2px solid transparent; font-variant-numeric: tabular-nums; }
+  #zoom button.aktiv { color:#FFD54A; border-color:#FFD54A; }
+  #modus-text { text-align:center; padding:7px 8px 4px; font-weight:700; font-size:15px; background:#10243A; }
+  #modi { display:flex; gap:7px; padding:6px 10px; background:#10243A; }
+  #modi button { flex:1; padding:13px 2px; font-weight:700; font-size:15px; background:#2A4A6B; color:#fff; border:3px solid transparent; }
   #modi button[data-m="mangel"] { background:#5B1E1E; } #modi button[data-m="pruefen"] { background:#5A4A0A; }
   #modi button[data-m="behoben"] { background:#1E4A22; }
   #modi button.aktiv { border-color:#fff; }
   #modi button.aktiv[data-m="mangel"] { background: var(--red); } #modi button.aktiv[data-m="pruefen"] { background: var(--yellow); color:#2B2300; }
   #modi button.aktiv[data-m="behoben"] { background: var(--green); } #modi button.aktiv[data-m=""] { background:#3C5A8A; }
   #fuss { display:flex; align-items:center; justify-content:space-between; gap:10px;
-    padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); background:#0E1626; }
+    padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); background:#10243A; }
   #thumbs { flex:1; display:flex; gap:5px; overflow-x:auto; min-height:52px; }
   #thumbs img { width:46px; height:46px; object-fit:cover; border-radius:6px; border:3px solid #3A4A66; flex:0 0 auto; }
   #thumbs img.mangel { border-color: var(--red); } #thumbs img.pruefen { border-color: var(--yellow); } #thumbs img.behoben { border-color: var(--green); }
@@ -73,8 +79,8 @@
   #ausloeser:active { transform: scale(.93); }
   #rechts { flex:1; display:flex; justify-content:flex-end; align-items:center; gap:8px; }
   #anzahl { font-size:12px; color:#C9D3E3; text-align:right; }
-  #licht { background:#24385A; color:#fff; padding:10px 12px; }
-  #mikro { width:64px; height:64px; border-radius:50%; background:#24385A; color:#fff; font-size:12px; font-weight:700;
+  #licht { background:#2A4A6B; color:#fff; padding:10px 12px; }
+  #mikro { width:64px; height:64px; border-radius:50%; background:#2A4A6B; color:#fff; font-size:12px; font-weight:700;
     line-height:1.15; padding:0; border:3px solid #5A6A88; flex:0 0 auto; }
   #mikro .sym { font-size:22px; display:block; }
   #mikro.an { background:#C62828; border-color:#fff; animation: puls 1.6s infinite; }
@@ -84,13 +90,13 @@
     #cam { flex-direction: row; flex-wrap: wrap; }
     #kopf { width:100%; }
     #bild { flex: 1 1 60%; height: calc(100% - 50px); }
-    #seite { width: 300px; display:flex; flex-direction:column; justify-content:flex-end; background:#0E1626; }
+    #seite { width: 300px; display:flex; flex-direction:column; justify-content:flex-end; background:#10243A; }
     #modi { flex-wrap: wrap; } #modi button { flex: 1 1 45%; }
   }
 
   /* ---------- Auswahl „Behoben“ ---------- */
   #wahl { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; z-index:20; }
-  #wahl .blatt { width:100%; max-height:75dvh; overflow-y:auto; background:#0E1626; border-radius:16px 16px 0 0;
+  #wahl .blatt { width:100%; max-height:75dvh; overflow-y:auto; background:#10243A; border-radius:16px 16px 0 0;
     padding:14px 12px calc(env(safe-area-inset-bottom) + 12px); }
   #wahl h3 { margin:2px 4px 10px; font-size:16px; }
   #wahl .raster { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
@@ -100,10 +106,17 @@
   #wahl button.neu { grid-column: 1 / -1; background:#1E4A22; font-size:15px; }
   #wahl button.abbr { grid-column: 1 / -1; background:#2A3B57; font-size:15px; }
 
+  /* ---------- Blatt von unten: Angaben, Paket fertig ---------- */
+  .unten { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; z-index:20; }
+  .unten .blatt { width:100%; max-height:92dvh; overflow-y:auto; background:#F5F7FA; color:#1F2A3D; border-radius:16px 16px 0 0;
+    padding:16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .unten h3 { margin:0 0 6px; font-size:18px; color:var(--navy); }
+  .fehlt { color:#8A5A00; background:#FFF4D6; border-radius:8px; padding:8px 10px; font-size:13px; line-height:1.4; margin-top:10px; }
+
   .artwahl { display:flex; gap:8px; margin: 2px 0 12px; }
   .artwahl button { flex:1; padding:12px 6px; font-size:15px; font-weight:700; color:#5A6A88;
     background:#fff; border:2px solid #C9D3E3; border-radius:12px; line-height:1.2; }
-  .artwahl button.an { color:#fff; background:#1A2B47; border-color:#C8A24A; }
+  .artwahl button.an { color:#fff; background:#1F3A57; border-color:#C8A24A; }
   .artwahl button small { display:block; font-size:11px; font-weight:500; opacity:.8; margin-top:2px; }
   .eintrag .art { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; background:#34486B;
     color:#fff; margin-right:6px; vertical-align:1px; }
@@ -111,7 +124,7 @@
   details.einst[open] summary { margin-bottom:8px; }
 
   /* ---------- Abschluss ---------- */
-  #ende { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 18px) 16px 30px; background:#F4F6F9; color:#1F2A3D; }
+  #ende { min-height:100dvh; padding: calc(env(safe-area-inset-top) + 18px) 16px 30px; background:#F5F7FA; color:#1F2A3D; }
   .zusammen div { padding:5px 0; border-bottom:1px solid #E3E7EE; }
   .zweit { width:100%; margin-top:10px; padding:13px; background:#EEF2F7; color:var(--navy); font-weight:600; }
   #meldung { position:fixed; left:50%; top: calc(env(safe-area-inset-top) + 60px); transform:translateX(-50%);
@@ -131,8 +144,8 @@
       <button data-art="termin">Allgemeiner Baustellentermin<small>nur Notizen</small></button>
     </div>
     <div class="zeile2">
-      <div><label for="f-proj">Projekt-Nr.</label><input id="f-proj" class="feld" inputmode="text" autocomplete="off"></div>
-      <div><label for="f-kontr" id="l-kontr">Kontroll-Nr.</label><input id="f-kontr" class="feld" placeholder="K01" autocomplete="off"></div>
+      <div><label for="f-proj">Projekt-Nr.</label><input id="f-proj" class="feld" inputmode="numeric" placeholder="z. B. 6500" autocomplete="off"></div>
+      <div><label for="f-kontr" id="l-kontr">Kontroll-Nr.</label><input id="f-kontr" class="feld" placeholder="vergibt ProVer" autocomplete="off"></div>
     </div>
     <label for="f-bv">Bauvorhaben (optional)</label>
     <input id="f-bv" class="feld" autocomplete="off">
@@ -144,14 +157,14 @@
   <details class="karte einst"><summary>Einstellungen</summary>
     <label for="f-buero">E-Mail-Adresse Büro (für „Per E-Mail ans Büro“)</label>
     <input id="f-buero" class="feld" type="email" inputmode="email" autocomplete="off" placeholder="name@firma.de">
-    <div class="hinweis">Wird nur auf diesem iPhone gespeichert. Beim Versand wird sie in die Zwischenablage kopiert –
-      in Mail im Feld „An“ lange tippen → „Einsetzen“.</div>
+    <div class="hinweis">Wird nur auf diesem Handy gespeichert. Beim Versand wird sie in die Zwischenablage kopiert:
+      in der Mail lange auf das Feld „An“ tippen, dann „Einsetzen“.</div>
   </details>
-  <div class="hinweis"><b>Ablauf:</b> Modus wählen → Foto → <b>danach</b> sprechen. Ton nur, solange 🎙 rot ist
+  <div class="hinweis"><b>Ablauf:</b> Modus wählen, Foto machen, <b>danach</b> sprechen. Ton nur, solange 🎙 rot ist
     (Start/Stopp unten rechts). Was nach einem Foto gesagt wird, gehört zu diesem Foto, bis das nächste gemacht wird.
     Allgemeines: Kontroll- bzw. Terminblatt fotografieren, dann sprechen.</div>
   <div class="hinweis">
-    Fotos und Ton bleiben auf diesem iPhone, bis Sie sie per E-Mail oder „Teilen“ weitergeben. Nach dem Teilen kann der Eintrag hier gelöscht werden.<br>
+    Fotos und Ton bleiben auf diesem Handy, bis du sie per E-Mail oder „Teilen“ weitergibst. Lösche den Eintrag hier erst, wenn die Kontrolle in ProVer angekommen ist.<br>
     <span id="version"></span>
   </div>
 </div>
@@ -167,6 +180,7 @@
     <video id="video" playsinline muted autoplay></video>
     <div id="blitz"></div>
     <div id="aufl"></div>
+    <div id="zoom" class="hidden"></div>
   </div>
   <div id="seite">
     <div id="modus-text">Dokumentation</div>
@@ -192,15 +206,17 @@
   <h2 id="ende-titel">Kontrolle beendet</h2>
   <div class="karte zusammen" id="zusammen"></div>
   <button class="primaer" id="mail-btn">✉ Per E-Mail ans Büro</button>
+  <button class="zweit" id="angaben-btn">✎ Projekt-Nr. und Angaben ändern</button>
   <button class="zweit" id="teilen-btn">⇪ Teilen in Originalgröße (Dateien, AirDrop …)</button>
   <button class="zweit" id="mediathek-btn">📷 Fotos zusätzlich in „Fotos“ sichern</button>
   <button class="zweit" id="weiter-btn">Weitere Fotos aufnehmen</button>
   <button class="zweit" id="uebersicht-btn">Zur Übersicht</button>
-  <div class="hinweis"><b>Per E-Mail:</b> Fotos werden für den Versand verkleinert (reicht für den Bericht), im
-    Teilen-Menü „Mail“ wählen. Über 20 MB bietet Mail automatisch „Mail Drop“ an (Link über iCloud, 30 Tage gültig).
-    Im Büro die ZIP-Datei in IK_StiKo ziehen.<br><br>
+  <div class="hinweis"><b>Per E-Mail:</b> Die Fotos werden für den Versand verkleinert (reicht für den Bericht). Wähle im
+    Teilen-Menü „Mail“. Über 20 MB bietet das iPhone automatisch „Mail Drop“ an (Link über iCloud, 30 Tage gültig).<br><br>
+    <b>Im Büro:</b> ZIP-Datei speichern, dann in ProVer auf „StiKo“, Reiter „Alle Kontrollen“ und
+    „Handy-Paket einlesen …“. ProVer legt die Kontrolle beim richtigen Projekt an.<br><br>
     Sicherheitskopie: „Fotos zusätzlich in Fotos sichern“ legt die Bilder mit Aufnahmezeit in der Mediathek ab
-    (im Teilen-Menü „Bilder sichern“). Alles bleibt außerdem in dieser App gespeichert, bis Sie es löschen.</div>
+    (im Teilen-Menü „Bilder sichern“). Alles bleibt außerdem in dieser App gespeichert, bis du es löschst.</div>
 </div>
 
 <div id="meldung"></div>
@@ -209,15 +225,37 @@
   <div class="raster" id="wahl-liste"></div>
 </div></div>
 
+<!-- ================= Angaben ändern ================= -->
+<div id="angaben" class="unten hidden"><div class="blatt">
+  <h3>Angaben</h3>
+  <label for="a-proj">Projekt-Nr. aus ProVer</label><input id="a-proj" class="feld" inputmode="numeric" placeholder="z. B. 6500" autocomplete="off">
+  <label for="a-kontr" id="a-l-kontr">Kontroll-Nr.</label><input id="a-kontr" class="feld" placeholder="vergibt ProVer" autocomplete="off">
+  <label for="a-bv">Bauvorhaben (optional)</label><input id="a-bv" class="feld" autocomplete="off">
+  <div class="fehlt" id="a-fehlt">Ohne die Projekt-Nr. (nur Ziffern) kann ProVer das Paket keinem Projekt zuordnen.</div>
+  <button class="primaer" id="a-ok">Speichern</button>
+  <button class="zweit hidden" id="a-ohne">Ohne Projekt-Nr. weitergeben</button>
+  <button class="zweit" id="a-abbr">Abbrechen</button>
+</div></div>
+
+<!-- ================= Paket fertig ================= -->
+<div id="bereit" class="unten hidden"><div class="blatt">
+  <h3>Paket ist fertig</h3>
+  <div id="bereit-text"></div>
+  <button class="primaer" id="bereit-ok">Jetzt senden</button>
+  <button class="zweit" id="bereit-abbr">Abbrechen</button>
+</div></div>
+
 <script>
 "use strict";
-const VERSION = "IK StiKo Handy 0.0.7";
+const VERSION = "IK StiKo Handy 0.0.9";
 const $ = id => document.getElementById(id);
 const pad = (n, l = 2) => String(n).padStart(l, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const stempel = s => s.replace(/[-:]/g, "").replace("T", "_");            // 20261205_101530
 const sicher = s => (s || "").replace(/[^A-Za-z0-9\-_.]+/g, "-").replace(/^-+|-+$/g, "");
 const anzeigeZeit = s => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)} ${s.slice(11, 16)}`;
+const nachNr = (a, b) => a.localeCompare(b, "de", { numeric: true });      // M2 vor M10
+const hatProjekt = k => /^\d+$/.test(k.projekt || "");                     // so eine Nummer findet ProVer
 const MODUS_TEXT = { "": "Dokumentation", mangel: "Mangel", pruefen: "Prüfen", behoben: "Behoben" };
 
 function meldung(text, ms = 1800) {
@@ -256,7 +294,8 @@ const DB = {
 };
 
 /* ---------------- Zustand ---------------- */
-const S = { k: null, neu: null, stream: null, mikro: null, tonWeiter: false, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false };
+const S = { k: null, neu: null, stream: null, mikro: null, tonWeiter: false, rec: null, seg: 0, modus: "", befund: "", wake: null, timer: null, t0: 0, aktiv: false,
+  zoom: 1, zoomVon: 1, zoomBis: 1, kamera: "" };
 const speichereK = () => DB.put("kontrollen", S.k);
 
 /* ---------------- Übersicht ---------------- */
@@ -266,10 +305,10 @@ async function zeigeListe() {
   if (!ks.length) liste.innerHTML = '<div class="hinweis">Noch nichts gespeichert.</div>';
   for (const k of ks) {
     const n = (await DB.schluesselVonK("fotos", k.id)).length;
-    const befunde = [...new Set(Object.values(k.fotoBefunde || {}))].filter(Boolean).sort();
+    const befunde = [...new Set(Object.values(k.fotoBefunde || {}))].filter(Boolean).sort(nachNr);
     const d = document.createElement("div"); d.className = "eintrag";
     d.innerHTML = `<div class="titel"></div><div class="info"></div><div class="knoepfe">
-      <button class="fort">Fortsetzen</button><button class="mail">✉ Mail</button><button class="teilen">Teilen</button><button class="loeschen">🗑</button></div>`;
+      <button class="fort">Fortsetzen</button><button class="mail">✉ Mail</button><button class="teilen">Teilen</button><button class="aendern" aria-label="Angaben ändern">✎</button><button class="loeschen" aria-label="Löschen">🗑</button></div>`;
     d.querySelector(".titel").innerHTML = `<span class="art">${artVon(k).kurz}</span>`;
     d.querySelector(".titel").append([k.projekt || "ohne Projekt-Nr.", k.kontroll, k.bv].filter(Boolean).join(" · "));
     d.querySelector(".info").innerHTML = `${anzeigeZeit(k.start)} · ${n} Foto(s)` +
@@ -277,6 +316,7 @@ async function zeigeListe() {
     d.querySelector(".fort").onclick = () => starte(k);
     d.querySelector(".teilen").onclick = () => exportiere(k);
     d.querySelector(".mail").onclick = () => perMail(k);
+    d.querySelector(".aendern").onclick = () => angaben(k);
     d.querySelector(".loeschen").onclick = () => loesche(k);
     liste.appendChild(d);
   }
@@ -288,7 +328,7 @@ async function zeigeListe() {
 
 async function loesche(k) {
   const was = artVon(k).kurz;
-  const msg = k.exportiert ? `${was} auf dem iPhone löschen?` :
+  const msg = k.exportiert ? `${was} auf dem Handy löschen?` :
     `ACHTUNG: Diese(r) ${was} wurde noch NICHT geteilt.\nTrotzdem endgültig löschen?`;
   if (!confirm(msg)) return;
   for (const s of ["fotos", "audio"]) for (const id of await DB.schluesselVonK(s, k.id)) await DB.del(s, id);
@@ -297,9 +337,9 @@ async function loesche(k) {
 }
 
 const ARTEN = {
-  stiko:  { name: "Stichprobenhafte Kontrolle", kurz: "Kontrolle", nr: "Kontroll-Nr.", bsp: "K01", start: "▶ Kontrolle starten",
+  stiko:  { name: "Stichprobenhafte Kontrolle", kurz: "Kontrolle", nr: "Kontroll-Nr. (optional)", start: "▶ Kontrolle starten",
             ende: "Kontrolle beendet", zip: "StiKo", mail: "Stichprobenhafte Kontrolle" },
-  termin: { name: "Allgemeiner Baustellentermin", kurz: "Termin", nr: "Termin-Nr.", bsp: "T01", start: "▶ Termin starten",
+  termin: { name: "Allgemeiner Baustellentermin", kurz: "Termin", nr: "Termin-Nr. (optional)", start: "▶ Termin starten",
             ende: "Termin beendet", zip: "Termin", mail: "Baustellentermin" },
 };
 const artVon = k => ARTEN[k && k.art] || ARTEN.stiko;
@@ -308,7 +348,7 @@ try { artNeu = localStorage.getItem("ikstiko_art") === "termin" ? "termin" : "st
 function zeigeArtwahl() {
   const t = ARTEN[artNeu];
   document.querySelectorAll("#artwahl button").forEach(b => b.classList.toggle("an", b.dataset.art === artNeu));
-  $("l-kontr").textContent = t.nr; $("f-kontr").placeholder = t.bsp; $("neu-btn").textContent = t.start;
+  $("l-kontr").textContent = t.nr; $("neu-btn").textContent = t.start;
 }
 document.querySelectorAll("#artwahl button").forEach(b => b.onclick = () => {
   artNeu = b.dataset.art; try { localStorage.setItem("ikstiko_art", artNeu); } catch (e) {}
@@ -328,9 +368,33 @@ $("neu-btn").onclick = async () => {
   starte(k);
 };
 
+/* Projekt-Nr. und die anderen Angaben nachtragen. weiter: danach gleich weitergeben, der Tipp auf den Knopf erlaubt das Teilen */
+function angaben(k, weiter) {
+  $("a-l-kontr").textContent = artVon(k).nr;
+  $("a-proj").value = k.projekt || ""; $("a-kontr").value = k.kontroll || ""; $("a-bv").value = k.bv || "";
+  const pruefen = () => $("a-fehlt").classList.toggle("hidden", hatProjekt({ projekt: $("a-proj").value.trim() }));
+  $("a-proj").oninput = pruefen; pruefen();
+  $("a-ok").textContent = weiter ? "Speichern und weitergeben" : "Speichern";
+  $("a-ohne").classList.toggle("hidden", !weiter);
+  const zu = () => $("angaben").classList.add("hidden");
+  $("a-abbr").onclick = zu;
+  $("a-ohne").onclick = () => { zu(); weiter(); };
+  $("a-ok").onclick = () => {
+    const neu = { projekt: $("a-proj").value.trim(), kontroll: $("a-kontr").value.trim(), bv: $("a-bv").value.trim() };
+    if (weiter && !hatProjekt(neu)) { $("a-proj").focus(); return; }
+    if (["projekt", "kontroll", "bv"].some(f => neu[f] !== (k[f] || ""))) k.exportiert = false;  // das alte Paket gilt nicht mehr
+    Object.assign(k, neu); zu();
+    DB.put("kontrollen", k).then(() => { zeigeListe(); if (S.k === k && !$("ende").classList.contains("hidden")) zeigeEnde(); })
+      .catch(() => alert("Die Angaben konnten nicht gespeichert werden. Ist der Speicher voll?"));
+    if (weiter) weiter();
+  };
+  $("angaben").classList.remove("hidden");
+}
+$("angaben-btn").onclick = () => angaben(S.k);
+
 /* ---------------- Aufnahme ---------------- */
 async function starte(k) {
-  S.k = k; S.modus = ""; S.befund = ""; S.neu = null; S.aktiv = true; stoppeTon();
+  S.k = k; S.modus = ""; S.befund = ""; S.neu = null; S.aktiv = true; S.zoom = 1; stoppeTon();
   $("proj-anz").textContent = [artVon(k).kurz, k.projekt, k.kontroll].filter(Boolean).join(" · ");
   zeige("cam");
   zeigeModus();
@@ -338,14 +402,35 @@ async function starte(k) {
   await kameraAn();
 }
 
+const kameraHolen = wahl => navigator.mediaDevices.getUserMedia({
+  video: { ...wahl, width: { ideal: 4032 }, height: { ideal: 3024 } }, audio: false });
+const kannAlles = quelle => { try { return quelle.getCapabilities() || {}; } catch (e) { return {}; } };
+
+/* 0,5-fach geht beim iPhone nur über die Kamera, die Ultraweitwinkel und normale Linse zusammenfasst. Safari nimmt sie
+   je nach Version nicht von selbst, deshalb wird sie hier gesucht. Ohne Fund bleibt es bei der normalen Kamera. */
+async function weitwinkelSuchen() {
+  const z = kannAlles(S.stream.getVideoTracks()[0]).zoom;
+  if (z && z.min < 1) return;
+  try {
+    const alle = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput" && d.getCapabilities);
+    const gut = alle.find(d => { const c = kannAlles(d); return c.zoom && c.zoom.min < 1 && (c.facingMode || []).includes("environment"); });
+    if (!gut) return;
+    S.stream.getTracks().forEach(t => t.stop());
+    try { S.stream = await kameraHolen({ deviceId: { exact: gut.deviceId } }); S.kamera = gut.deviceId; }
+    catch (e) { S.stream = await kameraHolen({ facingMode: { ideal: "environment" } }); }
+  } catch (e) { /* dann ohne Weitwinkel */ }
+}
+
 async function kameraAn() {
   try {
-    S.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } },
-      audio: false,
-    });
+    if (S.kamera) {
+      try { S.stream = await kameraHolen({ deviceId: { exact: S.kamera } }); } catch (e) { S.stream = null; S.kamera = ""; }
+    }
+    if (!S.stream || S.stream.getVideoTracks()[0].readyState === "ended") S.stream = await kameraHolen({ facingMode: { ideal: "environment" } });
+    await weitwinkelSuchen();
+    if (S.stream.getVideoTracks()[0].readyState === "ended") throw new Error("Die Kamera ließ sich nicht wieder öffnen.");
   } catch (e) {
-    alert("Kamera nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf die Kamera erlauben.\n\n" + e.name);
+    alert("Kamera nicht freigegeben.\n\nBitte in den Einstellungen des Handys dem Browser (iPhone: Safari) den Zugriff auf die Kamera erlauben.\n\n" + e.name);
     return;
   }
   const v = $("video"); v.srcObject = S.stream;
@@ -353,10 +438,55 @@ async function kameraAn() {
   v.onloadedmetadata = () => ($("aufl").textContent = `${v.videoWidth} × ${v.videoHeight}`);
   setTimeout(() => ($("aufl").textContent = `${v.videoWidth} × ${v.videoHeight}`), 800);
   const vt = S.stream.getVideoTracks()[0];
-  const cap = vt && vt.getCapabilities ? vt.getCapabilities() : {};
-  $("licht").classList.toggle("hidden", !cap.torch);
+  const cap = vt ? kannAlles(vt) : {};
+  $("licht").classList.toggle("hidden", !cap.torch); $("licht").classList.remove("an");
+  S.zoomVon = cap.zoom ? cap.zoom.min : 1; S.zoomBis = cap.zoom ? cap.zoom.max : 1;
+  zoomKnoepfe();
+  setzeZoom(S.zoom, true);
   wachHalten();
 }
+
+/* Zoom: Knöpfe und zwei Finger. Es wirkt auf die Kamera selbst, das gespeicherte Foto zeigt also genau das Kamerabild. */
+const zoomText = z => `${(Math.round(z * 10) / 10).toString().replace(".", ",")}×`;
+function zoomKnoepfe() {
+  const stufen = [0.5, 1, 2, 5].filter(z => z >= S.zoomVon - 0.01 && z <= S.zoomBis + 0.01);
+  $("zoom").classList.toggle("hidden", stufen.length < 2); $("zoom").innerHTML = "";
+  for (const z of stufen) {
+    const b = document.createElement("button"); b.dataset.z = z; b.textContent = zoomText(z); b.onclick = () => setzeZoom(z);
+    $("zoom").appendChild(b);
+  }
+}
+function setzeZoom(z, immer) {
+  z = Math.min(S.zoomBis, Math.max(S.zoomVon, z));
+  if (S.zoomBis <= S.zoomVon || (!immer && z === S.zoom)) return;
+  S.zoom = z;
+  const knoepfe = [...$("zoom").children];     // der passende Knopf zeigt den genauen Wert, wie in der Kamera-App
+  const an = knoepfe.filter(b => Number(b.dataset.z) <= z + 0.01).pop() || knoepfe[0];
+  for (const b of knoepfe) { b.classList.toggle("aktiv", b === an); b.textContent = zoomText(b === an ? z : Number(b.dataset.z)); }
+  zoomAnwenden();
+}
+let zoomLaeuft = false;
+async function zoomAnwenden() {                // immer nur ein Auftrag an die Kamera, danach gleich der neueste Wert
+  if (zoomLaeuft) return;
+  zoomLaeuft = true;
+  try {
+    for (let letzter = null; letzter !== S.zoom;) {
+      letzter = S.zoom;
+      const vt = S.stream && S.stream.getVideoTracks()[0]; if (!vt) break;
+      await vt.applyConstraints({ advanced: [{ zoom: letzter, ...($("licht").classList.contains("an") ? { torch: true } : {}) }] });
+    }
+  } catch (e) { meldung("Zoom nicht verfügbar"); }
+  zoomLaeuft = false;
+}
+const abstand = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+let griff = null;
+$("bild").addEventListener("touchstart", e => { if (e.touches.length === 2) griff = { d: abstand(e), z: S.zoom }; }, { passive: true });
+$("bild").addEventListener("touchmove", e => {
+  if (e.touches.length !== 2 || !griff) return;
+  e.preventDefault(); setzeZoom(griff.z * abstand(e) / griff.d);
+}, { passive: false });
+for (const n of ["touchend", "touchcancel"]) $("bild").addEventListener(n, e => { if (e.touches.length < 2) griff = null; });
+$("cam").addEventListener("gesturestart", e => e.preventDefault());     // sonst vergrößert Safari die ganze Seite
 
 /* Ton nur auf Knopfdruck. Jede Aufnahme (Start bis Stopp) wird eine eigene Datei mit genauer Startzeit.
    Das Mikrofon wird erst beim Start geöffnet und beim Stopp wieder ganz freigegeben. */
@@ -367,7 +497,7 @@ async function starteTon() {
     S.mikro = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
-    alert("Mikrofon nicht freigegeben.\n\nBitte in den Einstellungen Safari den Zugriff auf das Mikrofon erlauben.\n\n" + e.name);
+    alert("Mikrofon nicht freigegeben.\n\nBitte in den Einstellungen des Handys dem Browser (iPhone: Safari) den Zugriff auf das Mikrofon erlauben.\n\n" + e.name);
     return;
   }
   // iOS: falls die Kamera durch die Mikrofon-Anfrage angehalten wurde, neu starten
@@ -377,13 +507,15 @@ async function starteTon() {
   const seg = (S.k.segmente || 0) + 1; S.k.segmente = seg; S.seg = seg;
   const start = new Date();
   S.k.audio.push({ seg, start: iso(start), ende: "", mime });
+  S.k.exportiert = false;
   speichereK();
   let idx = 0;
   const k = S.k, mikro = S.mikro;
   const rec = new MediaRecorder(mikro, mime ? { mimeType: mime } : undefined);
   rec.ondataavailable = e => {
     if (e.data && e.data.size)
-      DB.put("audio", { id: `${k.id}_${pad(seg, 3)}_${pad(idx++, 5)}`, kid: k.id, seg, blob: e.data });
+      DB.put("audio", { id: `${k.id}_${pad(seg, 3)}_${pad(idx++, 5)}`, kid: k.id, seg, blob: e.data })
+        .catch(() => { if (S.rec === rec) { stoppeTon(); alert("Der Ton konnte nicht gespeichert werden. Ist der Speicher voll?\n\nDie Tonaufnahme wurde gestoppt."); } });
   };
   rec.onstop = () => {
     mikro.getTracks().forEach(t => t.stop());  // Mikrofon wirklich aus (orangener Punkt verschwindet)
@@ -438,7 +570,7 @@ function setzeModus(m) {
   if (m) meldung(`${MODUS_TEXT[m]} – neue Stelle ${PREF[m]}${z[PREF[m]] + 1} ab dem nächsten Foto`);
 }
 const PREF = { mangel: "M", pruefen: "P", behoben: "B" };
-function bilderVon(befund) { return Object.values(S.k.fotoBefunde || {}).filter(b => b === befund).length; }
+function bilderVon(befund, k = S.k) { return Object.values(k.fotoBefunde || {}).filter(b => b === befund).length; }
 /* Behoben: erst auswählen, welcher Mangel (M…) oder welche Abweichung (P…) behoben wurde */
 function waehleBehoben() {
   const k = S.k, fb = k.fotoBefunde || {}, fs = k.fotoStatus || {};
@@ -480,28 +612,41 @@ for (const b of document.querySelectorAll("#modi button")) b.onclick = () => set
 
 $("ausloeser").onclick = async () => {
   const jetzt = new Date();  // Zeitpunkt des Auslösens
-  const v = $("video"); const w = v.videoWidth, h = v.videoHeight;
-  if (!w || !S.k) { meldung("Kamera noch nicht bereit"); return; }
+  const k = S.k, v = $("video"), w = v.videoWidth, h = v.videoHeight;
+  if (!w || !k) { meldung("Kamera noch nicht bereit"); return; }
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   c.getContext("2d").drawImage(v, 0, 0, w, h);
   const blitz = $("blitz"); blitz.style.transition = "none"; blitz.style.opacity = 0.8;
   requestAnimationFrame(() => { blitz.style.transition = "opacity .3s"; blitz.style.opacity = 0; });
-  const blob = mitExif(await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)), jetzt);
-  if (S.neu) {  // erstes Foto einer neuen Stelle -> jetzt erst hochzählen
-    const pf = PREF[S.neu]; S.k.zaehler[pf]++; S.befund = pf + S.k.zaehler[pf]; S.neu = null;
+  // Modus und Nummer gelten vom Auslösen an, auch wenn gleich danach ein anderer Modus gewählt wird
+  const neu = S.neu, status = S.modus;
+  if (neu) { S.befund = PREF[neu] + ++k.zaehler[PREF[neu]]; S.neu = null; }  // erstes Foto einer neuen Stelle -> jetzt erst hochzählen
+  const befund = S.befund, nr = k.fotoNr = (k.fotoNr || 0) + 1, id = `${k.id}_${pad(nr, 4)}`;
+  let blob;
+  try {
+    blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    if (!blob) throw new Error("kein Bild");
+    blob = mitExif(blob, jetzt);
+    await DB.put("fotos", { id, kid: k.id, nr, zeit: iso(jetzt), status, befund, blob });
+  } catch (e) {
+    if (neu && S.befund === befund && befund === PREF[neu] + k.zaehler[PREF[neu]] && !bilderVon(befund, k)) {
+      k.zaehler[PREF[neu]]--; S.befund = ""; S.neu = neu;                     // die Nummer ist wieder frei
+    }
+    zeigeModus();
+    alert("Das Foto wurde NICHT gespeichert. Ist der Speicher voll?\n\nBitte ältere, schon weitergegebene Kontrollen löschen und das Foto wiederholen.");
+    return;
   }
-  const nr = (S.k.fotoNr || 0) + 1; S.k.fotoNr = nr;
-  const id = `${S.k.id}_${pad(nr, 4)}`;
-  await DB.put("fotos", { id, kid: S.k.id, nr, zeit: iso(jetzt), status: S.modus, befund: S.befund, blob });
-  S.k.fotoBefunde[id] = S.befund;
-  (S.k.fotoStatus = S.k.fotoStatus || {})[id] = S.modus;
-  await speichereK();
-  fuegeThumb({ id, status: S.modus, blob }, true);
-  if (S.befund) { meldung(`${S.befund}.${bilderVon(S.befund)} gespeichert`, 1100); zeigeModus(); }
+  k.fotoBefunde[id] = befund;
+  (k.fotoStatus = k.fotoStatus || {})[id] = status;
+  k.exportiert = false;  // das Neue ist noch nicht weitergegeben
+  await DB.put("kontrollen", k);
+  if (S.k !== k) return;
+  fuegeThumb({ id, status, blob }, true);
+  if (befund) { meldung(`${befund}.${bilderVon(befund)} gespeichert`, 1100); zeigeModus(); }
 };
 
 /* Aufnahmezeit als EXIF in das JPEG schreiben, damit auch einzeln gesicherte Fotos
-   (Mediathek, Dateien) in IK_StiKo die richtige Zeit haben */
+   (Mediathek, Dateien) in ProVer die richtige Zeit haben */
 function mitExif(blob, d) {
   const txt = `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}\0`;
   // TIFF (big endian): IFD0 = DateTime, Software, ExifIFD; ExifIFD = DateTimeOriginal, DateTimeDigitized
@@ -533,7 +678,7 @@ function mitExif(blob, d) {
 $("licht").onclick = async () => {
   const vt = S.stream && S.stream.getVideoTracks()[0]; if (!vt) return;
   const an = !$("licht").classList.contains("an");
-  try { await vt.applyConstraints({ advanced: [{ torch: an }] }); $("licht").classList.toggle("an", an); }
+  try { await vt.applyConstraints({ advanced: [{ torch: an, ...(S.zoomBis > S.zoomVon ? { zoom: S.zoom } : {}) }] }); $("licht").classList.toggle("an", an); }
   catch (e) { meldung("Licht nicht verfügbar"); }
 };
 
@@ -582,7 +727,7 @@ async function zeigeEnde() {
   $("ende-titel").textContent = artVon(k).ende;
   const fs = await DB.vonK("fotos", k.id);
   const zaehl = s => fs.filter(f => f.status === s).length;
-  const bef = [...new Set(fs.map(f => f.befund).filter(Boolean))].sort();
+  const bef = [...new Set(fs.map(f => f.befund).filter(Boolean))].sort(nachNr);
   const dauer = k.audio.reduce((s, a) => s + (a.ende ? (new Date(a.ende) - new Date(a.start)) / 1000 : 0), 0);
   $("zusammen").innerHTML = "";
   for (const t of [
@@ -682,45 +827,65 @@ async function baueExport(k, klein = false) {
   return new File([baueZip(dateien)], zname, { type: "application/zip" });
 }
 
-async function perMail(k) {
+/* Teilen-Menü öffnen. Hat das Packen lange gedauert, lehnt das iPhone ab: Dann reicht ein weiterer Tipp auf „Jetzt senden“. */
+async function weitergeben(k, datei, angabe) {
+  const fertig = async () => { k.exportiert = true; await DB.put("kontrollen", k); meldung("Weitergegeben ✓"); zeigeListe(); };
+  const nochmal = () => {
+    $("bereit-text").textContent = `${datei.name} (${(datei.size / 1048576).toFixed(1)} MB)`;
+    $("bereit-abbr").onclick = () => $("bereit").classList.add("hidden");
+    $("bereit-ok").onclick = () => { $("bereit").classList.add("hidden"); teilen(false); };
+    $("bereit").classList.remove("hidden");
+  };
+  const teilen = async erster => {
+    try { await navigator.share({ files: [datei], ...angabe }); await fertig(); }
+    catch (e) {
+      if (e.name === "AbortError") return;
+      if (e.name === "NotAllowedError" && erster) nochmal();
+      else meldung("Versand nicht möglich: " + e.message, 5000);
+    }
+  };
+  if (navigator.canShare && navigator.canShare({ files: [datei] })) { await teilen(true); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = datei.name;   // Browser ohne Teilen-Menü
+  document.body.appendChild(a); a.click(); a.remove();
+  await fertig();
+}
+
+async function packe(k, klein) {
+  packe.laeuft = true;
+  try { return window.__letzterExport = await baueExport(k, klein); }  // __letzterExport für Tests
+  catch (e) { alert("Das Paket konnte nicht erstellt werden. Fotos und Ton sind weiter gespeichert.\n\n" + e.message); return null; }
+  finally { packe.laeuft = false; }
+}
+
+function perMail(k) { if (hatProjekt(k)) sendeMail(k); else angaben(k, () => sendeMail(k)); }
+async function sendeMail(k) {
+  if (packe.laeuft) return;  // zweiter Tipp, während das Paket noch entsteht
   let adresse = "";
   try { adresse = localStorage.getItem("ikstiko_buero") || ""; } catch (e) {}
   // Zwischenablage sofort (noch innerhalb des Tippens) füllen
   if (adresse && navigator.clipboard) navigator.clipboard.writeText(adresse).catch(() => {});
-  meldung("E-Mail-Paket wird erstellt …", 6000);
-  const datei = await baueExport(k, true);
-  window.__letzterExport = datei;  // für Tests
+  meldung("E-Mail-Paket wird erstellt …", 60000);
+  const datei = await packe(k, true);
+  if (!datei) { meldung("Kein Paket erstellt"); return; }
   const mb = datei.size / 1048576;
   const datum = k.start.slice(8, 10) + "." + k.start.slice(5, 7) + "." + k.start.slice(0, 4);
-  const titel = `${artVon(k).zip} ${k.projekt || ""} ${k.kontroll || ""} vom ${datum}`.replace(/\s+/g, " ");
-  const text = `${artVon(k).mail} ${k.projekt || ""} / ${k.kontroll || ""} vom ${datum}` +
-    (k.bv ? ` – ${k.bv}` : "") + `\nPaket für IK_StiKo (${mb.toFixed(1)} MB): ZIP-Datei in IK_StiKo ziehen.`;
-  if (!(navigator.canShare && navigator.canShare({ files: [datei] }))) {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = datei.name;
-    document.body.appendChild(a); a.click(); a.remove(); return;
-  }
+  const nr = hatProjekt(k) ? `[${k.projekt}]` : k.projekt || "";   // an der Nummer in eckigen Klammern erkennt der Posteingang das Projekt
+  const titel = `${artVon(k).zip} ${nr} ${k.kontroll || ""} vom ${datum}`.replace(/\s+/g, " ");
+  const text = `${artVon(k).mail} ${nr} ${k.kontroll || ""} vom ${datum}`.replace(/\s+/g, " ") + (k.bv ? ` – ${k.bv}` : "") +
+    `\nHandy-Paket für ProVer (${mb.toFixed(1)} MB): ZIP-Datei speichern, dann in ProVer „StiKo“, Reiter „Alle Kontrollen“, „Handy-Paket einlesen …“.`;
   meldung(`${mb.toFixed(1)} MB` + (mb > 20 ? " – Mail bietet „Mail Drop“ an" : "") +
           (adresse ? " · Adresse kopiert: bei „An“ einsetzen" : ""), 5000);
-  try {
-    await navigator.share({ files: [datei], title: titel, text });
-    k.exportiert = true; await DB.put("kontrollen", k); zeigeListe();
-  } catch (e) { if (e.name !== "AbortError") meldung("Versand nicht möglich: " + e.message, 5000); }
+  await weitergeben(k, datei, { title: titel, text });
 }
 
-async function exportiere(k) {
-  meldung("ZIP wird erstellt …", 4000);
-  const datei = await baueExport(k);
-  window.__letzterExport = datei;  // für Tests
-  if (navigator.canShare && navigator.canShare({ files: [datei] })) {
-    try {
-      await navigator.share({ files: [datei], title: datei.name });
-      k.exportiert = true; await DB.put("kontrollen", k); meldung("Geteilt ✓"); zeigeListe();
-      return;
-    } catch (e) { if (e.name === "AbortError") return; }
-  }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = datei.name;
-  document.body.appendChild(a); a.click(); a.remove();
-  k.exportiert = true; await DB.put("kontrollen", k); zeigeListe();
+function exportiere(k) { if (hatProjekt(k)) sendeZip(k); else angaben(k, () => sendeZip(k)); }
+async function sendeZip(k) {
+  if (packe.laeuft) return;
+  meldung("ZIP wird erstellt …", 60000);
+  const datei = await packe(k, false);
+  if (!datei) { meldung("Kein Paket erstellt"); return; }
+  meldung(`${(datei.size / 1048576).toFixed(1)} MB`);
+  await weitergeben(k, datei, { title: datei.name });
 }
 
 /* ---------------- Start ---------------- */
